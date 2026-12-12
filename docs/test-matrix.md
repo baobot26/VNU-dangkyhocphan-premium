@@ -138,5 +138,5 @@ W4 chạy trên commit `d7683e3` với dữ liệu mẫu mới, cache đọc TTL
 | TC10 | Đạt | 2026-12-10 | Cả hai lần 201, body giống nhau, lần hai có `X-Idempotent-Replay: true`. |
 | TC11 | Đạt | 2026-12-10 | 409 `IDEMPOTENCY_KEY_REUSED`. |
 | TC12 | Đạt | 2026-12-10 | 204. Sau 1,2 giây, `enrolledCount` của lớp 1 giảm từ 1 xuống 0. |
-| TC13 | — | — | Ca tải đồng thời chạy riêng. Bảng W4 chưa có kết quả. |
+| TC13 | Đạt | 2026-12-12 | 50 sinh viên cùng lúc đăng ký lớp 11 (sĩ số 2): 2 nhận 201, 48 nhận 409 `SECTION_FULL`. Một sinh viên gửi 20 request cùng `Idempotency-Key`: cả 20 phản hồi giống nhau, chỉ tạo một lượt đăng ký. Bảy bất biến trong `invariants.sql` đều PASS. |
 | TC14 | Đạt | 2026-12-10 | 404 `ENROLLMENT_NOT_FOUND`. |
