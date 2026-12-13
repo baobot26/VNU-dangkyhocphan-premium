@@ -7,7 +7,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     SV->>SEC: POST /api/v1/enrollments<br/>Bearer JWT, Idempotency-Key, sectionIds
-    alt Token, quyền hoặc giới hạn tốc độ không hợp lệ
+    alt Token, quyền, giới hạn tốc độ không hợp lệ hoặc admission control đầy (khi bật)
         SEC-->>SV: 401, 403 hoặc 429
     else Request được phép
         SEC->>API: Chuyển request; accountId lấy từ JWT
@@ -34,8 +34,8 @@ sequenceDiagram
                 end
             else Khóa mới hoặc bản ghi hết TTL
                 SVC->>DB: Tạo SAVEPOINT
-                SVC->>DB: Đọc đợt OPEN; khóa section theo id tăng dần
-                SVC->>DB: Đọc lượt ENROLLED để kiểm tra trùng và tín chỉ
+                SVC->>DB: Đọc đợt OPEN; đọc lượt ENROLLED của sinh viên
+                SVC->>DB: Khóa section theo id tăng dần; đọc lại đợt OPEN
                 DB-->>SVC: Đợt, lớp và lượt đăng ký hiện có
                 SVC->>SVC: Kiểm tra thời gian, term, lớp trùng, môn trùng, ca học, tín chỉ
                 alt Kiểm tra nghiệp vụ thất bại
@@ -63,4 +63,4 @@ sequenceDiagram
         end
     end
 
-    Note over SVC,DB: Lỗi hệ thống 5xx làm rollback toàn bộ giao dịch; không lưu phản hồi để cho phép gửi lại.
+    Note over SVC,DB: Lỗi hệ thống 5xx làm rollback toàn bộ giao dịch; không lưu phản hồi để cho phép gửi lại. Hết kết nối pool trả 503 SERVICE_UNAVAILABLE.

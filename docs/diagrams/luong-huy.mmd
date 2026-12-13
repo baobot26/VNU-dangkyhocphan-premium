@@ -7,7 +7,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     SV->>SEC: DELETE /api/v1/enrollments/{enrollmentId}<br/>Bearer JWT
-    alt Token, quyền hoặc giới hạn tốc độ không hợp lệ
+    alt Token, quyền, giới hạn tốc độ không hợp lệ hoặc admission control đầy (khi bật)
         SEC-->>SV: 401, 403 hoặc 429
     else Request được phép
         SEC->>API: Chuyển request; studentId lấy từ JWT
@@ -55,4 +55,4 @@ sequenceDiagram
     end
 
     Note over SVC,DB: Thứ tự khóa: account rồi section. Gửi hủy lần hai trả 404; luồng hủy không dùng idempotency_record.
-    Note over SVC,DB: Lỗi hệ thống 5xx làm rollback toàn bộ giao dịch.
+    Note over SVC,DB: Lỗi hệ thống 5xx làm rollback toàn bộ giao dịch. Hết kết nối pool trả 503 SERVICE_UNAVAILABLE.

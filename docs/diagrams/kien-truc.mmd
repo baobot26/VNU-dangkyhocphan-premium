@@ -10,9 +10,9 @@ flowchart LR
 
         subgraph APP["Máy backend · Spring Boot"]
             direction LR
-            SEC["Bảo vệ API<br/>JWT, vai trò, giới hạn tốc độ,<br/>request ID, IP cho /health"]
+            SEC["Bảo vệ API<br/>JWT, vai trò, giới hạn tốc độ,<br/>request ID, IP cho /health<br/>admission control: login, ghi, đọc<br/>(ADMIT_*, mặc định tắt; đầy thì 429)"]
             API["ApiController<br/>10 endpoint /api/v1<br/>kiểm tra request, tạo response"]
-            DOMAIN["RegistrationService<br/>điều phối AuthService, EnrollmentService,<br/>SectionService, RegistrationPeriodService<br/>kiểm tra giờ, ca học, tín chỉ"]
+            DOMAIN["RegistrationService<br/>điều phối AuthService, EnrollmentService,<br/>SectionService, RegistrationPeriodService<br/>kiểm tra giờ, ca học, tín chỉ<br/>cache cho GET /sections, /registration<br/>(READ_CACHE_TTL_MS, mặc định 1 s)"]
             DATA["*RepositoryImpl, TransactionRunnerImpl<br/>giao dịch, khóa account rồi section,<br/>idempotency, cập nhật sĩ số có điều kiện"]
         end
 
@@ -26,7 +26,7 @@ flowchart LR
     SEC --> API --> DOMAIN --> DATA
     DATA -->|JDBC · giao dịch ngắn| PG
 
-    NOTE["PostgreSQL là nguồn dữ liệu có thẩm quyền.<br/>Số chỗ đọc qua API chỉ để hiển thị;<br/>giao dịch quyết định cấp chỗ."]
+    NOTE["PostgreSQL là nguồn dữ liệu có thẩm quyền.<br/>Số chỗ đọc qua API chỉ để hiển thị,<br/>có thể cũ tới TTL cache;<br/>giao dịch quyết định cấp chỗ."]
     NOTE -.-> PG
 
     classDef client fill:#eef2ff,stroke:#4f46e5,color:#111827
