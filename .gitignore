@@ -6,3 +6,6 @@ target/
 *.iml
 .local/
 *.log
+phase-2-plan.md
+phase-2-tasks.md
+phase-2-continuation-plan.md

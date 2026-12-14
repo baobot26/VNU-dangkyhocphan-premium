@@ -83,7 +83,7 @@ Trả đợt `OPEN` hiện tại và giờ máy chủ. Không có tham số truy
 
 `registration` là `null` khi không có đợt nào đang `OPEN`. Phản hồi có `ETag`; gửi `If-None-Match` khớp thì nhận 304. Header `X-Server-Time` luôn có giờ hiện tại.
 
-Khi `READ_CACHE_TTL_MS` lớn hơn 0, thông tin đợt đăng ký có thể cũ tối đa khoảng 1 giây (theo TTL cấu hình).
+Khi `READ_CACHE_TTL_MS` lớn hơn 0 (mặc định là `1000` ms), thông tin đợt đăng ký có thể cũ tối đa theo TTL cấu hình (mặc định 1 giây). Bộ nhớ đệm được xóa ngay khi quản trị viên cập nhật đợt đăng ký; đặt `READ_CACHE_TTL_MS=0` để tắt. Các thao tác đăng nhập, đăng ký và hủy luôn đọc trực tiếp từ cơ sở dữ liệu.
 
 ### 3.4 `GET /sections`
 
@@ -115,7 +115,7 @@ Phản hồi 200:
 
 `nextCursor` là `null` ở trang cuối. `availableSeats` chỉ để hiển thị; hệ thống không dùng nó để quyết định đăng ký. Hỗ trợ `ETag` và 304.
 
-Khi `READ_CACHE_TTL_MS` lớn hơn 0, thông tin lớp học phần và số chỗ có thể cũ tối đa khoảng 1 giây (theo TTL cấu hình).
+Khi `READ_CACHE_TTL_MS` lớn hơn 0 (mặc định là `1000` ms), danh sách lớp học phần và số chỗ trống có thể cũ tối đa theo TTL cấu hình (mặc định 1 giây). Bộ nhớ đệm được xóa ngay khi quản trị viên cập nhật lớp học phần; đặt `READ_CACHE_TTL_MS=0` để tắt. Luồng đăng ký và hủy luôn kiểm tra trực tiếp trên cơ sở dữ liệu.
 
 ### 3.5 `GET /enrollments`
 
@@ -274,7 +274,12 @@ curl -s -X DELETE http://127.0.0.1:8080/api/v1/enrollments/101 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-## Admission control
+## 8. Kiểm soát tiếp nhận (Admission control)
 
-Khi máy chủ bận và đã đạt giới hạn xử lý đồng thời, bất kỳ endpoint nào cũng có thể trả về HTTP 429 cùng header Retry-After. Hãy đợi khoảng thời gian được chỉ định rồi gửi lại yêu cầu.
-Thông tin số chỗ của lớp và đợt đăng ký có thể cũ tối đa 1 giây do bộ nhớ đệm đọc.
+Ngoài giới hạn tốc độ theo cửa sổ 1 phút ở mục 4, máy chủ hỗ trợ giới hạn số yêu cầu được xử lý đồng thời theo ba nhóm thông qua các biến môi trường `ADMIT_LOGIN`, `ADMIT_WRITE` và `ADMIT_READ` (mặc định đều bằng `0`, tức tắt):
+
+- Nhóm đăng nhập (`ADMIT_LOGIN`): `POST /auth/login`.
+- Nhóm ghi (`ADMIT_WRITE`): `POST /enrollments` và `DELETE /enrollments/{enrollmentId}`.
+- Nhóm đọc (`ADMIT_READ`): mọi yêu cầu `GET` dưới `/api/v1/` trừ `/api/v1/health`.
+
+Endpoint `GET /health` và hai endpoint quản trị `PUT /admin/sections/{sectionId}`, `PUT /admin/registration` không bao giờ bị kiểm soát tiếp nhận chặn. Khi một nhóm đã đạt đủ số yêu cầu xử lý đồng thời, các yêu cầu đến sau bị từ chối ngay bằng mã HTTP 429 (`RATE_LIMITED`) kèm header `Retry-After` là `3` giây đối với `POST /auth/login` và `1` giây đối với nhóm ghi và nhóm đọc. Máy khách nên chờ đúng khoảng thời gian trong `Retry-After` (có thể cộng thêm độ trễ ngẫu nhiên) trước khi gửi lại.
