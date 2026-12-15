@@ -1,19 +1,19 @@
 # Profile rush ở 3.000 VU, ngày 08/12
 
-Chép từ trang output của notebook trên Kaggle. Gói kết quả gốc chưa có trong repo. Hai lượt cùng commit `027a987`, mỗi session một lượt:
+Hai lượt cùng commit `027a987`, mỗi session một lượt. Số liệu từng lượt nằm trong [run-1](run-1/) và [run-2](run-2/).
 
 | Run | req/s | p95 (ms) | Enroll-201/s |
 |---|---|---|---|
-| 379499051 | 824 | 5166 | 178.8 |
-| 379502290 | 1295.2 | 2787.9 | 270.5 |
+| run-1 (Kaggle 379499051) | 824 | 5166 | 178.8 |
+| run-2 (Kaggle 379502290) | 1295.2 | 2787.9 | 270.5 |
 
-### Tài nguyên, run 379502290
+### Tài nguyên, run-2
 
 | VU | req/s | Enroll-201/s | in_flight | p95 (ms) | CPU Java (%) | CPU PostgreSQL (%) | CPU k6 (%) | CPU máy (%) | Phiên DB chạy | Chờ khóa TB | Chờ khóa đỉnh | Enroll apiMs | Enroll dbMs | GET apiMs | GET dbMs | Cache hit (%) | k6 RSS đỉnh (MB) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 3000 | 1295.2 | 270.5 | 1909.5 | 2787.9 | 170.6 | 105.4 | 57.3 | 87.8 | 10.8 | 6.4 | 13.0 | 286.4 | 19.2 | 3.7 | 2.3 | 100.0 | 1696.1 |
 
-### Java Flight Recorder, run 379502290
+### Java Flight Recorder, run-2
 
 ```text
 run-head-3000-r1, chỉ mẫu sau cửa sổ đăng nhập:
@@ -48,7 +48,7 @@ monitor sun.security.provider.SecureRandom                           82 waits, 2
 monitor vn.edu.vnu.registration.api.MemoryRateLimiter                183 waits, 14845 ms
 ```
 
-### pg_stat_statements, run 379502290
+### pg_stat_statements, run-2
 
 ```text
  calls  total_ms   rows                                                                                                 query

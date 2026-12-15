@@ -14,21 +14,21 @@ Số admission control ghi theo thứ tự đăng nhập / ghi / đọc.
 | `2026-11-26-B-rush/` | Admission control 3/32/32 đến 3/48/48 | 3.000, 10.000 |
 | `2026-11-27-B-rush/` | Admission control 3/64/32, 3/96/32 | 3.000, 10.000 |
 | `2026-11-29-C/` | Cache đọc 1 giây | 1.000, 3.000 |
-| `2026-11-29-noise/` (*) | Hai bản giống hệt nhau, để biết độ nhiễu | 1.000, 3.000 |
-| `2026-11-29-combo/` (*) | Giới hạn kết nối Tomcat cùng admission control | 3.000, 10.000 |
-| `2026-11-29-pool/` (*) | Cỡ pool, số luồng, thời gian chờ kết nối | 1.000, 3.000 |
+| `2026-11-29-noise/` | Hai bản giống hệt nhau, để biết độ nhiễu | 1.000, 3.000 |
+| `2026-11-29-combo/` | Giới hạn kết nối Tomcat cùng admission control | 3.000, 10.000 |
+| `2026-11-29-pool/` | Cỡ pool, số luồng, thời gian chờ kết nối | 1.000, 3.000 |
 | `2026-12-01-B-login/` | Admission control 3/48/32, chỉ đăng nhập | 500 |
 | `2026-12-01-B-overlap/` | Admission control 3/48/32, đăng nhập chồng lên đăng ký | 3.000 |
-| `2026-12-02-B-rush/` (*) | Đo lại 3/64/32, 3/96/32 sau khi nâng giới hạn kết nối Tomcat | 3.000, 10.000 |
+| `2026-12-02-B-rush/` | Đo lại 3/64/32, 3/96/32 sau khi nâng giới hạn kết nối Tomcat | 3.000, 10.000 |
 | `2026-12-03-final/` | Lượt thử trước lượt đo cuối | 100 đến 10.000 |
 | `2026-12-07-E/` | Rút ngắn giao dịch đăng ký | 1.000, 3.000 |
 | `2026-12-08-X1-rush/` | Chỉ giới hạn đăng nhập, tải đăng ký | 3.000, 10.000 |
 | `2026-12-08-X1-overlap/` | Chỉ giới hạn đăng nhập, đăng nhập chồng lên đăng ký | 3.000 |
-| `2026-12-08-profile/` (*) | Java Flight Recorder và `pg_stat_statements` | 3.000 |
-| `2026-12-10-final-s1/` (*) | Lượt đo cuối, session 1 | 100 đến 10.000 |
+| `2026-12-08-profile/` | Java Flight Recorder và `pg_stat_statements` | 3.000 |
+| `2026-12-10-final-s1/` | Lượt đo cuối, session 1 | 100 đến 10.000 |
 | `2026-12-10-final-s2/` | Lượt đo cuối, session 2 | 100 đến 10.000 |
 
-Gói có dấu (*) chỉ có `tables.md`, chép từ trang output của notebook trên Kaggle.
+Gói `2026-12-08-profile/` có hai lượt, mỗi lượt một thư mục con.
 
 ## Nội dung một gói
 
