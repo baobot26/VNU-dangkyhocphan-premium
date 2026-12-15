@@ -23,6 +23,21 @@ Dự án gồm hai pha:
 
 Chi tiết nghiệp vụ, ràng buộc và endpoint: [docs/phase-1-scope.md](docs/phase-1-scope.md).
 
+## Pha 2
+
+Pha 2 giữ nguyên nghiệp vụ của pha 1, chỉ cải tiến hiệu năng và hành vi khi quá tải:
+
+- Viết lại kịch bản k6: mỗi VU đăng nhập một lần, đo riêng luồng đăng nhập.
+- Giới hạn kết nối Tomcat (`SERVER_TOMCAT_*`), bật mặc định.
+- Admission control cho đăng nhập, ghi và đọc (`ADMIT_*`), tắt mặc định.
+- Cache đọc 1 giây cho `GET /sections` và `GET /registration` (`READ_CACHE_TTL_MS`).
+- Trả 503 có thể thử lại khi hết kết nối pool.
+- Rút ngắn giao dịch đăng ký.
+
+Bài toán và kết quả đo: [docs/phase-2-scope.md](docs/phase-2-scope.md). Biến môi trường của pha 2: mục [Chạy backend](#chạy-backend).
+
+Các mục từ "Kiến trúc và công nghệ" trở xuống mô tả hệ thống sau pha 2. Phần nào pha 2 không sửa thì giữ nguyên như pha 1.
+
 ## Kiến trúc và công nghệ
 
 | Thành phần | Lựa chọn |
@@ -36,11 +51,11 @@ Chi tiết nghiệp vụ, ràng buộc và endpoint: [docs/phase-1-scope.md](doc
 
 Phân tầng: API, nghiệp vụ, truy cập dữ liệu. Tầng nghiệp vụ (`domain`) không phụ thuộc Spring, HTTP hoặc JDBC. Mã nguồn trong `src/main/java/vn/edu/vnu/registration/`:
 
-- `api/`: controller, xử lý lỗi, filter bảo mật, giới hạn tốc độ.
-- `domain/`: nghiệp vụ chia theo nhóm chức năng `auth/`, `enrollment/`, `idempotency/`, `exception/`; cổng tích hợp ở `port/`. `RegistrationService` điều phối các service con.
+- `api/`: controller, xử lý lỗi, filter bảo mật, giới hạn tốc độ, admission control (`AdmissionController`).
+- `domain/`: nghiệp vụ chia theo nhóm chức năng `auth/`, `enrollment/`, `idempotency/`, `exception/`; cổng tích hợp ở `port/`. `RegistrationService` điều phối các service con. `TtlCache` giữ cache đọc cho danh sách lớp và đợt đăng ký.
 - `data/`: cài đặt cổng bằng Spring JDBC (`AccountRepositoryImpl`, `SectionRepositoryImpl`, `EnrollmentRepositoryImpl`, `IdempotencyRepositoryImpl`, `RegistrationPeriodRepositoryImpl`, `TransactionRunnerImpl`).
 - `config/`: bean Spring, SecurityFilterChain, OpenAPI.
-PostgreSQL là nguồn dữ liệu có thẩm quyền; hệ thống xử lý đồng bộ, không dùng Redis, hàng đợi hay worker.
+PostgreSQL là nguồn dữ liệu có thẩm quyền; hệ thống xử lý đồng bộ, không dùng Redis, hàng đợi hay worker. Cache đọc nằm trong bộ nhớ backend và chỉ dùng cho `GET /sections`, `GET /registration`; đăng ký và hủy luôn đọc thẳng PostgreSQL.
 
 Mã nguồn sơ đồ (Mermaid): [kiến trúc](docs/diagrams/kien-truc.mmd), [luồng đăng ký](docs/diagrams/luong-dang-ky.mmd), [luồng hủy](docs/diagrams/luong-huy.mmd). Các GIF bên dưới là bản tóm tắt trực quan.
 
@@ -52,7 +67,7 @@ Mã nguồn sơ đồ (Mermaid): [kiến trúc](docs/diagrams/kien-truc.mmd), [l
 
 ![Đăng ký: xác thực, ghi idempotency, khóa dữ liệu, kiểm ràng buộc, commit](docs/assets/luong-dang-ky.gif)
 
-Đăng ký nhiều lớp trong một giao dịch. Hệ thống khóa tài khoản và lớp theo thứ tự cố định, kiểm tra ràng buộc, cập nhật sĩ số rồi commit. Lỗi nghiệp vụ lưu phản hồi idempotency; lỗi nội bộ rollback toàn bộ.
+Đăng ký nhiều lớp trong một giao dịch. Hệ thống khóa tài khoản, đọc các lớp sinh viên đã đăng ký, rồi khóa lớp theo thứ tự cố định, kiểm tra ràng buộc, cập nhật sĩ số và commit. Lỗi nghiệp vụ lưu phản hồi idempotency; lỗi nội bộ rollback toàn bộ. Khi hết kết nối pool, API trả 503 để client gửi lại.
 
 ### Luồng hủy
 
@@ -94,6 +109,14 @@ Ví dụ PowerShell:
     $env:JWT_SECRET = (openssl rand -base64 48).Trim()
     .\mvnw.cmd spring-boot:run
 
+Biến tùy chọn của pha 2:
+
+| Biến | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `SERVER_TOMCAT_MAX_CONNECTIONS`, `SERVER_TOMCAT_ACCEPT_COUNT` | 20000, 1000 | Số kết nối Tomcat nhận cùng lúc và số kết nối xếp hàng khi đã đủ; đỉnh tải được xếp hàng thay vì bị rớt |
+| `ADMIT_LOGIN`, `ADMIT_WRITE`, `ADMIT_READ` | 0 (tắt) | Số request đồng thời tối đa cho nhóm đăng nhập, ghi và đọc; vượt thì trả 429 kèm `Retry-After` |
+| `READ_CACHE_TTL_MS` | 1000 | Thời gian giữ cache đọc cho `GET /sections` và `GET /registration`, tính bằng ms; 0 là tắt; đăng ký và hủy không đọc cache; admin lưu lớp hoặc đợt đăng ký thì cache bị xóa ngay |
+
 - Swagger UI: http://127.0.0.1:8080/swagger-ui/index.html
 - OpenAPI: http://127.0.0.1:8080/v3/api-docs
 - Health: http://127.0.0.1:8080/api/v1/health; chỉ IP trong danh sách cho phép.
@@ -126,8 +149,13 @@ Docker Compose: `cp .env.example .env`, thay `POSTGRES_PASSWORD`, `DB_PASSWORD` 
 | [docs/test-matrix.md](docs/test-matrix.md) | Ma trận kiểm thử TC01–TC14 và lệnh chạy lại |
 | [docs/deploy-tailscale.md](docs/deploy-tailscale.md) | Triển khai bốn máy qua Tailscale |
 | [load/README.md](load/README.md) | Kịch bản thử tải k6, kiểm thử đồng thời, cách chạy từ máy trống |
-| [docs/load-test-report.md](docs/load-test-report.md) | Báo cáo thử tải trên một máy (Kaggle, laptop) |
-| [docs/phase-2-scope.md](docs/phase-2-scope.md) | Bài toán pha 2 |
+| [docs/load-test-report.md](docs/load-test-report.md) | Báo cáo thử tải pha 1 trên một máy (Kaggle, laptop) |
+| [docs/phase-2-scope.md](docs/phase-2-scope.md) | Bài toán pha 2 và danh sách báo cáo cải tiến |
+| [docs/architecture-analysis.md](docs/architecture-analysis.md) | Phân tích kiến trúc theo môn học: kiểu kiến trúc, tactic, pattern |
+| [docs/B-rush-report.md](docs/B-rush-report.md), [docs/B-login-overlap-report.md](docs/B-login-overlap-report.md) | Báo cáo pha 2: admission control |
+| [docs/C-report.md](docs/C-report.md) | Báo cáo pha 2: read cache TTL = 1s |
+| [docs/E-report.md](docs/E-report.md) | Báo cáo pha 2: rút ngắn giao dịch đăng ký |
+| [load/results/](load/results/) | Dữ liệu từng lượt đo pha 2 |
 | [docs/demo-script.md](docs/demo-script.md) | Kịch bản trình diễn qua Swagger UI |
 
 ## Trạng thái
@@ -144,6 +172,12 @@ Docker Compose: `cp .env.example .env`, thay `POSTGRES_PASSWORD`, `DB_PASSWORD` 
 | Maven Wrapper và bộ kiểm thử | Có |
 | Docker Compose | CI dựng và kiểm tra nhanh; chưa kiểm trên bốn máy Tailscale |
 | Ma trận kiểm thử, kịch bản thử tải k6, hướng dẫn triển khai, kịch bản trình diễn | Có |
-| Kiểm thử tải | Đã chạy trên một máy (Kaggle, laptop); chưa chạy trên bốn máy Tailscale |
+| Kết quả TC01–TC14 | Đạt cả 14 ca trên commit `d7683e3` ([docs/test-matrix.md](docs/test-matrix.md)) |
+| Kiểm thử tải | Pha 1: một máy (Kaggle, laptop). Pha 2: Kaggle 4 vCPU, tới 10.000 VU, kết quả trong [load/results/](load/results/). Chưa chạy trên bốn máy Tailscale |
 | `docker/verify/invariants.sql` (kiểm bất biến sau tải) | Có; chạy bằng `load/scripts/run_invariants.sh` |
 | CI | Có (`.github/workflows/ci.yml`): kiểm thử Maven, dựng Docker Compose |
+| Giới hạn kết nối Tomcat (pha 2) | Có; bật mặc định (`SERVER_TOMCAT_*`) |
+| Admission control cho đăng nhập, ghi, đọc (pha 2) | Có; tắt mặc định (`ADMIT_*` = 0) |
+| Cache đọc cho `GET /sections`, `GET /registration` (pha 2) | Có; bật mặc định 1 giây (`READ_CACHE_TTL_MS`); xóa ngay khi admin lưu |
+| 503 có thể thử lại khi hết kết nối pool (pha 2) | Có |
+| Rút ngắn giao dịch đăng ký (pha 2) | Có |

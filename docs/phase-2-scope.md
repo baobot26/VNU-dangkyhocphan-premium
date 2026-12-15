@@ -32,17 +32,37 @@ Nhận xét:
 - Máy mạnh hơn chỉ nâng mức tải chịu được; trên laptop, 1000 VU chưa đạt.
 - Kịch bản k6 cho mỗi VU đăng nhập lặp lại, trong khi thực tế sinh viên đăng nhập một lần và dùng JWT trong 60 phút. Vì vậy kịch bản có vẻ như đang nặng hơn thực tế.
 
+## Kết quả pha 2
+
+Mọi lần đo pha 2 chạy trên một máy Kaggle 4 vCPU; backend, PostgreSQL và k6 chạy chung máy. Dữ liệu từng lượt đo nằm trong [load/results/](../load/results/).
+
+| Cải tiến | Báo cáo |
+| --- | --- |
+| B. Admission control, kịch bản rush | [B-rush-report.md](B-rush-report.md) |
+| B. Admission control, đăng nhập riêng và đăng nhập chồng lên đăng ký | [B-login-overlap-report.md](B-login-overlap-report.md) |
+| C. Cache đọc 1 giây | [C-report.md](C-report.md) |
+| E. Rút ngắn giao dịch đăng ký | [E-report.md](E-report.md) |
+
 ## Thuộc tính cần cải tiến
 
 Chỉ số chính là p95 và thông lượng, vì pha 1 đã có số đo để so sánh. Ngoài ra:
 
 - Khả năng mở rộng: hiện có một backend và một PostgreSQL, CPU là điểm nghẽn.
-- Hành vi khi quá tải: hệ thống chậm dần thay vì từ chối sớm; 4 lỗi 5xx ở 1000 VU chưa rõ nguyên nhân.
+- Hành vi khi quá tải: hệ thống chậm dần thay vì từ chối sớm. 4 lỗi 5xx ở 1000 VU của pha 1 không lặp lại khi đo lại mốc ở pha 2: 0 lỗi trên 267.087 request của ba lượt ([kết quả mốc](../load/results/2026-11-24-stage1/tables.md)). Lỗi 5xx còn lại rất hiếm, chỉ vài lỗi trên hàng trăm nghìn request ở 3.000 VU trở lên, khi request chờ kết nối pool quá hạn. Từ pha 2, lỗi này trả 503 để client gửi lại.
 - Khả năng quan sát: chưa đo CPU riêng của DB, cache hit ratio và độ trễ Tailscale.
 
 ## Hướng cải tiến dự kiến
 
-Các hướng dưới đây chưa được chốt. Hướng nào không cải thiện số đo sẽ loại bỏ sau.
+Các hướng dưới đây được đề ra lúc bắt đầu pha 2. Kết quả:
+
+- Hướng 1 đã làm.
+- Hướng 2: giữ bcrypt cost 10. Admission control (B) giới hạn riêng nhóm đăng nhập, nhưng tắt mặc định.
+- Hướng 3: rút ngắn giao dịch đăng ký (E).
+- Hướng 4: cache đọc 1 giây (C).
+- Hướng 5 và 6 chưa làm.
+- Ngoài danh sách, nhóm thêm giới hạn kết nối Tomcat (A).
+
+Danh sách ban đầu:
 
 1. Sửa kịch bản k6 để mỗi VU đăng nhập một lần; đo riêng luồng đăng nhập. Không ảnh hưởng tính đúng.
 2. Xem lại cost factor bcrypt hoặc tách đăng nhập khỏi đường đăng ký. Giảm cost làm mật khẩu kém an toàn hơn, cần cân nhắc.
@@ -71,5 +91,3 @@ Các việc sau là tính năng, không phải thuộc tính chất lượng. Nh
 - Xử lý dòng `FAILED` trong `enrollment` (D12).
 - Kiểm tra môn tiên quyết, cần bảng `student_course_result`.
 - Giờ học, phòng học, cần bảng `section_schedule`.
-- Ngưỡng đạt và thời lượng phát tải (D6).
-- Tìm nguyên nhân 4 lỗi 5xx ở 1000 VU (`load-test-report.md` mục 9).
