@@ -9,7 +9,7 @@
 | D3 | Khi nào dùng hàng đợi và trả 202? | MVP đồng bộ, không trả 202. Hàng đợi chỉ xét sau thử tải; khi đó cần trạng thái chờ, endpoint tra cứu trạng thái, cơ chế gửi lại và kiểm thử mới. | Đã chốt cho MVP |
 | D4 | Nếu sau này dùng hàng đợi, lưu ở PostgreSQL hay Redis? | Chưa chọn, chưa tạo bảng hàng đợi. | Hoãn, ngoài MVP |
 | D5 | Quy tắc trùng ca, tín chỉ, giờ, hủy, quyền quản trị? | Đã chốt, xem D10 đến D19 bên dưới. | Đã chốt, chờ nhóm xác nhận |
-| D6 | Kịch bản 10.000 người dùng và 50.000 yêu cầu đo thế nào? | 50.000 là tổng số yêu cầu theo kịch bản. Tăng tải dần; đo riêng đăng nhập; báo cáo p95, p99, thông lượng, lỗi, CPU, RAM, Tailscale, độ đúng dữ liệu sau tải. Ngưỡng đạt theo `load/k6/full_scenario.js`, xét trên trung vị của 3 lần chạy: rush p95 < 3 s, rush p99 < 5 s, tỷ lệ lỗi rush < 1%, thời gian tới token p95 < 2 s, thời gian tới 201 p95 < 5 s, `replay_mismatch` = 0, bảy bất biến PASS. Mức tải 100, 300, 1.000, 3.000 và 10.000 VU. Mỗi lượt có cửa sổ đăng nhập `LOGIN_WINDOW_S` (notebook đặt bằng số VU chia 12 lượt/giây), rồi giữ tải `HOLD_S` = 60 giây. Mức tải cao nhất đạt ngưỡng ghi theo lượt đo cuối. | Đã có ngưỡng; chờ lượt đo cuối |
+| D6 | Kịch bản 10.000 người dùng và 50.000 yêu cầu đo thế nào? | 50.000 là tổng số yêu cầu theo kịch bản. Tăng tải dần; đo riêng đăng nhập; báo cáo p95, p99, thông lượng, lỗi, CPU, RAM, Tailscale, độ đúng dữ liệu sau tải. Ngưỡng đạt theo `load/k6/full_scenario.js`, xét trên trung vị của 3 lần chạy: rush p95 < 3 s, rush p99 < 5 s, tỷ lệ lỗi rush < 1%, thời gian tới token p95 < 2 s, thời gian tới 201 p95 < 5 s, `replay_mismatch` = 0, bảy bất biến PASS. Mức tải 100, 300, 1.000, 3.000 và 10.000 VU. Mỗi lượt có cửa sổ đăng nhập `LOGIN_WINDOW_S` (notebook đặt bằng số VU chia 12 lượt/giây), rồi giữ tải `HOLD_S` = 60 giây. Mức tải cao nhất đạt ngưỡng ở lượt đo cuối ngày 10/12 là 1.000 VU ([phase-2-report.md](phase-2-report.md), mục 6.5). | Đã chốt theo lượt đo cuối |
 | D7 | Đề bài, rubric, yêu cầu nộp và hạn nộp chính thức? | Chưa có trong bản ghi. Nếu giảng viên chưa công bố hạn thì ghi rõ như vậy. | Mở |
 | D8 | Cả nhóm chấp thuận phạm vi pha 1 và các quyết định? | Cần xác nhận của cả bốn thành viên sau khi đối chiếu nguồn chính thức. | Mở |
 | D9 | Bảng idempotency và cách gửi lại | Thêm `idempotency_record`, TTL 24 giờ, khóa `UNIQUE (student_id, idempotency_key)`. Cùng khóa khác hash trả 409 `IDEMPOTENCY_KEY_REUSED`. Không thêm bảng nào khác. | Đã chốt 23/10/2026 |
@@ -31,7 +31,6 @@
 
 ## Việc còn mở
 
-- Ghi mức tải cao nhất đạt ngưỡng của lượt đo cuối để đóng D6.
 - Chuyển lịch học từ ca sang tiết (12 tiết mỗi ngày) ở pha 2.
 
 

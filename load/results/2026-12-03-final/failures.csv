@@ -1,0 +1,5 @@
+Loại lượt,Biến thể,VU,Dòng log,Số lần
+run,phase-1,10000,internalFailure=CannotCreateTransactionException,15
+run,head,1000,internalFailure=CannotCreateTransactionException,4
+run,head,3000,internalFailure=CannotCreateTransactionException,1
+run,head,10000,internalFailure=CannotCreateTransactionException,3

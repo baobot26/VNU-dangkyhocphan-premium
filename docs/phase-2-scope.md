@@ -34,14 +34,15 @@ Nhận xét:
 
 ## Kết quả pha 2
 
-Mọi lần đo pha 2 chạy trên một máy Kaggle 4 vCPU; backend, PostgreSQL và k6 chạy chung máy. Dữ liệu từng lượt đo nằm trong [load/results/](../load/results/).
+Mọi lần đo pha 2 chạy trên một máy Kaggle 4 vCPU; backend, PostgreSQL và k6 chạy chung máy. Báo cáo đầy đủ là [phase-2-report.md](phase-2-report.md), bảng tóm tắt từng lượt đo nằm trong [load/results/](../load/results/).
 
-| Cải tiến | Báo cáo |
+| Cải tiến | Mục trong báo cáo |
 | --- | --- |
-| B. Admission control, kịch bản rush | [B-rush-report.md](B-rush-report.md) |
-| B. Admission control, đăng nhập riêng và đăng nhập chồng lên đăng ký | [B-login-overlap-report.md](B-login-overlap-report.md) |
-| C. Cache đọc 1 giây | [C-report.md](C-report.md) |
-| E. Rút ngắn giao dịch đăng ký | [E-report.md](E-report.md) |
+| A. Nâng giới hạn kết nối Tomcat | 5.1 |
+| B. Admission control | 5.2 |
+| C. Cache đọc 1 giây | 5.3 |
+| D. Trả 503 khi hết kết nối cơ sở dữ liệu | 5.4 |
+| E. Rút ngắn giao dịch đăng ký | 5.5 |
 
 ## Thuộc tính cần cải tiến
 
@@ -49,7 +50,7 @@ Chỉ số chính là p95 và thông lượng, vì pha 1 đã có số đo để
 
 - Khả năng mở rộng: hiện có một backend và một PostgreSQL, CPU là điểm nghẽn.
 - Hành vi khi quá tải: hệ thống chậm dần thay vì từ chối sớm. 4 lỗi 5xx ở 1000 VU của pha 1 không lặp lại khi đo lại mốc ở pha 2: 0 lỗi trên 267.087 request của ba lượt ([kết quả mốc](../load/results/2026-11-24-stage1/tables.md)). Lỗi 5xx còn lại rất hiếm, chỉ vài lỗi trên hàng trăm nghìn request ở 3.000 VU trở lên, khi request chờ kết nối pool quá hạn. Từ pha 2, lỗi này trả 503 để client gửi lại.
-- Khả năng quan sát: chưa đo CPU riêng của DB, cache hit ratio và độ trễ Tailscale.
+- Khả năng quan sát: pha 1 chưa đo CPU riêng của DB, cache hit ratio và độ trễ Tailscale. Pha 2 đã đo hai chỉ số đầu, độ trễ Tailscale vẫn chưa đo.
 
 ## Hướng cải tiến dự kiến
 

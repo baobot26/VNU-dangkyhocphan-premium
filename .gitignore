@@ -9,3 +9,11 @@ target/
 phase-2-plan.md
 phase-2-tasks.md
 phase-2-continuation-plan.md
+load/results/*/k6/
+load/results/*/resources/
+load/results/*/applog/
+load/results/*/pgss/
+load/results/*/jfr/
+load/results/*/invariants/
+load/results/*/scripts/
+load/results/*/charts/05-*
