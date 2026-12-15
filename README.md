@@ -34,7 +34,7 @@ Pha 2 giữ nguyên nghiệp vụ của pha 1, chỉ cải tiến hiệu năng v
 - Trả 503 có thể thử lại khi hết kết nối pool.
 - Rút ngắn giao dịch đăng ký.
 
-Bài toán và kết quả đo: [docs/phase-2-scope.md](docs/phase-2-scope.md). Biến môi trường của pha 2: mục [Chạy backend](#chạy-backend).
+Bài toán: [docs/phase-2-scope.md](docs/phase-2-scope.md). Kết quả đo: [docs/phase-2-report.md](docs/phase-2-report.md). Biến môi trường của pha 2: mục [Chạy backend](#chạy-backend).
 
 Các mục từ "Kiến trúc và công nghệ" trở xuống mô tả hệ thống sau pha 2. Phần nào pha 2 không sửa thì giữ nguyên như pha 1.
 
@@ -150,12 +150,10 @@ Docker Compose: `cp .env.example .env`, thay `POSTGRES_PASSWORD`, `DB_PASSWORD` 
 | [docs/deploy-tailscale.md](docs/deploy-tailscale.md) | Triển khai bốn máy qua Tailscale |
 | [load/README.md](load/README.md) | Kịch bản thử tải k6, kiểm thử đồng thời, cách chạy từ máy trống |
 | [docs/load-test-report.md](docs/load-test-report.md) | Báo cáo thử tải pha 1 trên một máy (Kaggle, laptop) |
-| [docs/phase-2-scope.md](docs/phase-2-scope.md) | Bài toán pha 2 và danh sách báo cáo cải tiến |
+| [docs/phase-2-scope.md](docs/phase-2-scope.md) | Bài toán và mục tiêu của pha 2 |
 | [docs/architecture-analysis.md](docs/architecture-analysis.md) | Phân tích kiến trúc theo môn học: kiểu kiến trúc, tactic, pattern |
-| [docs/B-rush-report.md](docs/B-rush-report.md), [docs/B-login-overlap-report.md](docs/B-login-overlap-report.md) | Báo cáo pha 2: admission control |
-| [docs/C-report.md](docs/C-report.md) | Báo cáo pha 2: read cache TTL = 1s |
-| [docs/E-report.md](docs/E-report.md) | Báo cáo pha 2: rút ngắn giao dịch đăng ký |
-| [load/results/](load/results/) | Dữ liệu từng lượt đo pha 2 |
+| [docs/phase-2-report.md](docs/phase-2-report.md) | Báo cáo pha 2: điểm nghẽn, các cải tiến, kết quả trước và sau |
+| [load/results/](load/results/) | Bảng tóm tắt các lượt đo pha 2 |
 | [docs/demo-script.md](docs/demo-script.md) | Kịch bản trình diễn qua Swagger UI |
 
 ## Trạng thái
@@ -173,7 +171,7 @@ Docker Compose: `cp .env.example .env`, thay `POSTGRES_PASSWORD`, `DB_PASSWORD` 
 | Docker Compose | CI dựng và kiểm tra nhanh; chưa kiểm trên bốn máy Tailscale |
 | Ma trận kiểm thử, kịch bản thử tải k6, hướng dẫn triển khai, kịch bản trình diễn | Có |
 | Kết quả TC01–TC14 | Đạt cả 14 ca trên commit `d7683e3` ([docs/test-matrix.md](docs/test-matrix.md)) |
-| Kiểm thử tải | Pha 1: một máy (Kaggle, laptop). Pha 2: Kaggle 4 vCPU, tới 10.000 VU, kết quả trong [load/results/](load/results/). Chưa chạy trên bốn máy Tailscale |
+| Kiểm thử tải | Pha 1: một máy (Kaggle, laptop). Pha 2: Kaggle 4 vCPU, tới 10.000 VU, kết quả trong [docs/phase-2-report.md](docs/phase-2-report.md). Chưa chạy trên bốn máy Tailscale |
 | `docker/verify/invariants.sql` (kiểm bất biến sau tải) | Có; chạy bằng `load/scripts/run_invariants.sh` |
 | CI | Có (`.github/workflows/ci.yml`): kiểm thử Maven, dựng Docker Compose |
 | Giới hạn kết nối Tomcat (pha 2) | Có; bật mặc định (`SERVER_TOMCAT_*`) |

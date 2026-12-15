@@ -1,0 +1,9 @@
+Loại lượt,Biến thể,VU,Dòng log,Số lần
+run,timeout-2000,1000,databaseFailure=CannotGetJdbcConnectionException,9
+run,timeout-2000,1000,internalFailure=CannotCreateTransactionException,10
+run,timeout-2000,3000,databaseFailure=CannotGetJdbcConnectionException,15
+run,timeout-2000,3000,internalFailure=CannotCreateTransactionException,51
+run,threads-400,1000,databaseFailure=CannotGetJdbcConnectionException,1
+run,threads-400,1000,internalFailure=CannotCreateTransactionException,2
+run,threads-400,3000,databaseFailure=CannotGetJdbcConnectionException,3
+run,threads-400,3000,internalFailure=CannotCreateTransactionException,1

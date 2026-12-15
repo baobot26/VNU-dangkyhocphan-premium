@@ -10,9 +10,9 @@ Kết quả chính:
 
 - Bảy bất biến trong cơ sở dữ liệu đều PASS ở cả 356 lượt đo của pha 2, kể cả ở 10.000 VU. Có một lần gửi lại nhận phản hồi không khớp, chưa xác minh được nguyên nhân (mục 7).
 - Ở 10.000 VU, k6 không còn ghi nhận request lỗi hay mất phản hồi ở bản cuối trong giai đoạn đăng ký. Bản pha 1 có 2,9–3,6% request bị lỗi. Kết quả này lặp lại ở cả hai session (mục 6.2).
-- Ở mức đó hệ thống vẫn quá tải. Trong session 2, chỉ 67,1% VU có ít nhất một lượt đăng ký thành công trước khi hết giờ, gần bằng bản pha 1 (64,5%).
-- Ở 3.000 VU, bản cuối nhanh hơn bản pha 1 trong cả sáu cặp lượt chạy. Ở hai session, req/s cao hơn 7,6% và 12,4%, p95 thấp hơn 16,3% và 18,9%. Xét riêng từng session thì chưa đủ bằng chứng để kết luận, vì mức chênh vẫn nằm trong sai lệch giữa các lần chạy (mục 6.3).
-- Cái giá rõ nhất là tỷ lệ 201. Ở 3.000 VU, nó giảm từ khoảng 86% xuống 82–83% ở cả hai session, nhiều khả năng vì danh sách lớp trong cache có thể cũ tới 1 giây (mục 6.4).
+- Ở mức đó hệ thống vẫn quá tải. Chỉ khoảng 66–67% VU có ít nhất một lượt đăng ký thành công trước khi hết giờ, bản pha 1 là 61–65%.
+- Ở 3.000 VU, bản cuối nhanh hơn bản pha 1 trong cả sáu cặp lượt chạy. Ở hai session, req/s cao hơn 7,6% và 12,4%, p95 thấp hơn 16,3% và 18,9%. Nhưng trong từng session, mức chênh này vẫn nhỏ so với độ dao động giữa các lần chạy, nên nhóm chưa dám nói chắc bản cuối nhanh hơn (mục 6.3).
+- Điểm kém đi rõ nhất là tỷ lệ 201: ở 3.000 VU, nó giảm từ khoảng 86% xuống 82–83% ở cả hai session. Nhóm nghĩ là do cache, vì danh sách lớp có thể cũ tới 1 giây (mục 6.4).
 - Mức tải đạt ngưỡng không tăng. Cả hai bản đều dừng ở 1.000 VU. Ở 3.000 VU, p95 của bản cuối là 3,2–3,3 giây, còn ngưỡng là 3 giây (mục 6.5). Điểm nghẽn rõ nhất là CPU, vì máy 4 vCPU phải chạy cả backend, PostgreSQL và k6.
 
 | Cải tiến | Kết quả đo chính | Quyết định |
@@ -68,11 +68,11 @@ Các mức tải là 100, 300, 1.000, 3.000 và 10.000 VU, mỗi mức chạy ba
 
 Nhóm luôn đọc p95 cùng với enroll-201/s và thời gian tới 201. Khi server từ chối nhiều request, p95 của các request còn lại tự giảm, dù sinh viên không đăng ký được nhanh hơn.
 
-Thời gian tới 201 chỉ tính các lượt đăng ký thành công. VU chưa đăng ký được lần nào không có trong chỉ số này, còn VU thành công nhiều lần được tính nhiều lần. Vì vậy p95 bằng 15 giây không có nghĩa là 95% sinh viên đăng ký được trong 15 giây, và chỉ số này phải đọc cùng với tỷ lệ VU có 201.
+Thời gian tới 201 chỉ tính các lượt đăng ký thành công: VU chưa đăng ký được lần nào thì không được tính, VU thành công nhiều lần thì được tính nhiều lần. Nếu p95 là 15 giây thì đó là 95% số lượt thành công, không phải 95% sinh viên. Muốn biết bao nhiêu người đăng ký được thì xem tỷ lệ VU có 201.
 
 ### 2.5. Khi nào một thay đổi được công nhận
 
-Mỗi con số là trung vị của ba lần chạy, trong ngoặc là giá trị nhỏ nhất và lớn nhất. Một thay đổi vượt sai lệch khi có đủ hai điều kiện: hiệu của hai trung vị lớn hơn khoảng dao động rộng nhất của hai bên, và hai khoảng dao động không chồng lên nhau. Các trường hợp khác ghi là trong sai lệch, nghĩa là chưa đủ bằng chứng để nói hai bản khác nhau, không có nghĩa là chúng như nhau. Với lượt đo cuối, một kết luận phải vượt sai lệch ở cả hai session. Đây là quy tắc thực nghiệm để lọc bớt nhiễu, không phải kiểm định thống kê: ba lần chạy là ít, và khoảng dao động dễ bị một lượt bất thường kéo rộng ra.
+Mỗi con số là trung vị của ba lần chạy, trong ngoặc là giá trị nhỏ nhất và lớn nhất. Một thay đổi vượt sai lệch khi có đủ hai điều kiện: hiệu của hai trung vị lớn hơn khoảng dao động rộng nhất của hai bên, và hai khoảng dao động không chồng lên nhau. Các trường hợp khác ghi là trong sai lệch: hai bản có thể vẫn khác nhau, nhưng ba lần chạy chưa đủ để thấy. Với lượt đo cuối, một kết luận phải vượt sai lệch ở cả hai session. Quy tắc này do nhóm tự đặt để lọc bớt nhiễu, không phải kiểm định thống kê. Điểm yếu của nó là chỉ cần một lượt chạy bất thường thì khoảng dao động đã rộng ra nhiều.
 
 Tiêu chí giữ một cải tiến: req/s, enroll-201/s hoặc p95 tốt hơn vượt sai lệch ở ít nhất một mức tải, và không chỉ số nào kém hơn vượt sai lệch. Các chỉ số được xét là req/s, enroll-201/s, p95, p99, thời gian tới 201, thời gian tới token, lỗi và request không có phản hồi. Tỷ lệ 201, CPU và tỷ lệ 429 chỉ để tham khảo. Tiêu chí này dùng cho lượt đo riêng của từng cải tiến, không dùng để chấm bản cuối. Có hai ngoại lệ. Giới hạn kết nối Tomcat nhằm giảm lỗi nên được xét theo tỷ lệ lỗi (mục 5.1). Admission control làm p95 giảm chỉ bằng cách từ chối bớt, nên được xét theo enroll-201/s, thời gian tới 201 và số VU lấy được token (mục 5.2).
 
@@ -86,7 +86,7 @@ Ngày 29/11, nhóm đo hai bản giống hệt nhau, cùng commit `11bbb13` và 
 
 | VU | Chỉ số | Bản 1 | Bản 2 | Chênh | Theo quy tắc 2.5 |
 | ---: | --- | --- | --- | ---: | --- |
-| 1.000 | req/s | 852,5 (815,2–889,8) | 790,7 (764,5–916,0) | −7,2% | trong sai lệch |
+| 1.000 | req/s | 852,5 (815,2–889,8) | 790,7 (764,5–916,0) | −7,3% | trong sai lệch |
 | 1.000 | Enroll-201/s | 207,6 (198,5–216,5) | 192,6 (186,1–223,1) | −7,2% | trong sai lệch |
 | 1.000 | p95 (ms) | 1.358 (1.170–1.432) | 1.400 (1.211–1.450) | +3,1% | trong sai lệch |
 | 3.000 | req/s | 882,9 (821,2–970,2) | 973,3 (895,0–974,2) | +10,2% | trong sai lệch |
@@ -117,7 +117,7 @@ Nguồn: [gói kết quả ngày 24/11](../load/results/2026-11-24-stage1/). B�
 
 ### 4.1. k6 có phải là giới hạn không
 
-Một lượt thử ở 10.000 VU cho thấy k6 dùng 0,64 nhân CPU và tối đa 4,4 GB RAM. Nhóm coi k6 là giới hạn khi nó dùng quá 1,5 nhân hoặc 20 GB RAM. Không lượt nào trong các gói kết quả chạm hai mức này.
+Một lượt thử ở 10.000 VU cho thấy k6 dùng 0,64 nhân CPU và tối đa 4,4 GB RAM. Nhóm coi k6 là giới hạn khi nó dùng quá 1,5 nhân hoặc 20 GB RAM. Không lượt nào trong 356 lượt chạm hai mức này, cao nhất là 1,1 nhân và 4,9 GB.
 
 Lượt thử cũng có 3.549 request không nhận được phản hồi. Đó là do giới hạn kết nối của Tomcat, được xử lý ở mục 5.1.
 
@@ -156,16 +156,20 @@ Bảng dưới liệt kê mọi lỗi 5xx tìm thấy trong các gói kết qu�
 | 24/11 | `phase-1`, giới hạn kết nối mới | 10.000 | 1 | 348.228 | 500 |
 | 25/11 | Admission control tắt | 10.000 | 1 | 291.070 | 500 |
 | 26/11 | Admission control tắt | 10.000 | 2 | 303.075 | 500 và 503 |
+| 29/11 | `main`, tắt cache | 10.000 | 1 | 306.228 | 500 |
+| 29/11 | `main`, 400 luồng Tomcat | 1.000, 3.000 | 7 | 591.565 | 500 và 503 |
+| 29/11 | `main`, chờ kết nối tối đa 2 giây | 1.000, 3.000 | 85 | 611.773 | 500 và 503 |
 | 03/12 | `phase-1` | 10.000 | 15 | 233.586 | 500 |
 | 03/12 | `main`, bật cache | 1.000, 3.000, 10.000 | 8 | 751.014 | 500 |
 | 07/12 | Giao dịch đăng ký rút ngắn | 3.000 | 1 | 321.122 | 503 |
 | 08/12 | Đăng nhập chồng lên đăng ký | 3.000 | 3 | 3.612.621 | 503 |
+| 08/12 | `main`, lượt profile | 3.000 | 1 | 75.642 | 503 |
 | 10/12, session 1 | `phase-1` | 10.000 | 2 | 315.485 | 500 |
 | 10/12, session 2 | `phase-1` | 10.000 | 7 | 315.879 | 500 |
 
-Lỗi này hiếm. Trường hợp nhiều nhất là 15 lỗi trên khoảng 234.000 request, trong session ngày 03/12, khi máy chậm hơn hẳn các session khác. Từ ngày 07/12, code trả 503 cho cả hai trường hợp để client biết là có thể gửi lại (mục 5.4). Lỗi ngày 07/12 và ba lỗi ngày 08/12 trong bảng thuộc loại này. Dòng ngày 08/12 chỉ tính request của hai cấu hình có lỗi, không phải của cả bốn cấu hình đã đo.
+Với thời gian chờ mặc định 5 giây và 200 luồng, lỗi này hiếm: nhiều nhất là 15 lỗi trên khoảng 234.000 request, ngày 03/12, khi máy chậm hơn hẳn các session khác. Khi nhóm thử hạ thời gian chờ xuống 2 giây (mục 5.6), số lỗi lên 85. Từ ngày 07/12, code trả 503 cho cả hai trường hợp để client biết là có thể gửi lại (mục 5.4). Lỗi ngày 07/12 và bốn lỗi ngày 08/12 trong bảng thuộc loại này. Dòng đăng nhập chồng lên đăng ký chỉ tính request của hai cấu hình có lỗi, không phải của cả bốn cấu hình đã đo.
 
-Lỗi thường gặp ở 10.000 VU không phải 5xx mà là request không nhận được phản hồi. Bản pha 1 có khoảng 3.500–3.700 request như vậy trong mỗi lượt chạy, do số kết nối vượt giới hạn của Tomcat (mục 5.1).
+Lỗi thường gặp ở 10.000 VU không phải 5xx mà là request không nhận được phản hồi. Bản pha 1 có khoảng 2.100–3.700 request như vậy trong mỗi lượt chạy, do số kết nối vượt giới hạn của Tomcat (mục 5.1).
 
 ### 4.5. Điểm nghẽn của rush
 
@@ -181,11 +185,11 @@ Mỗi ô là trung vị của ba lần chạy. Với cột CPU máy, 100% là c�
 
 CPU là điểm nghẽn rõ nhất. Từ 1.000 lên 3.000 VU, req/s chỉ tăng 16% trong khi p95 tăng hơn ba lần. Từ 1.000 VU trở lên, máy bận 86–94%: Java dùng 1,6–1,7 nhân, PostgreSQL 1,2–1,3 nhân, k6 0,5–0,6 nhân. Dữ liệu nằm gọn trong bộ nhớ của PostgreSQL nên không phải đọc đĩa.
 
-Phần lớn thời gian của một request là chờ. Từ 1.000 VU, một lượt đăng ký mất 189–217 ms ở server nhưng chỉ 20–25 ms nằm trong các câu truy vấn. Với request đọc, `dbMs` gần bằng `apiMs` vì nó tính cả thời gian chờ lấy kết nối từ pool. Trong lúc đó PostgreSQL chỉ có khoảng 9 phiên đang chạy trên 20 kết nối. Nhóm suy ra rằng các kết nối còn lại bị giữ bởi những luồng Java đã mở giao dịch nhưng đang đợi CPU. Request xếp hàng ở pool, còn nguyên nhân nhiều khả năng là thiếu CPU. Đây là suy luận từ các số trong bảng, nhóm chưa đo trực tiếp.
+Phần lớn thời gian của một request là chờ. Từ 1.000 VU, một lượt đăng ký mất 189–217 ms ở server nhưng chỉ 20–25 ms nằm trong các câu truy vấn. Với request đọc, `dbMs` gần bằng `apiMs` vì nó tính cả thời gian chờ lấy kết nối từ pool. Trong lúc đó PostgreSQL chỉ có khoảng 9 phiên đang chạy trên 20 kết nối. Nhóm suy ra rằng các kết nối còn lại bị giữ bởi những luồng Java đã mở giao dịch nhưng đang đợi CPU. Theo nhóm, request phải xếp hàng ở pool là do thiếu CPU. Nhóm suy ra điều này từ bảng trên, chưa đo trực tiếp.
 
-Trong khoảng 9 phiên đang chạy đó, gần 6 phiên đang chờ khóa dòng của tài khoản hoặc lớp. Mọi VU cùng tranh 36 lớp nên nhiều giao dịch phải đợi nhau trên cùng một dòng. Như vậy chờ khóa và chờ kết nối cũng góp phần làm tăng độ trễ, và dữ liệu chưa tách được phần của từng yếu tố.
+Trong khoảng 9 phiên đang chạy đó, gần 6 phiên đang chờ khóa dòng của tài khoản hoặc lớp. Mọi VU cùng tranh 36 lớp nên nhiều giao dịch phải đợi nhau trên cùng một dòng. Chờ khóa và chờ kết nối cũng làm request chậm đi, nhưng nhóm chưa tách được mỗi thứ chiếm bao nhiêu.
 
-Các cải tiến ở mục 5 đi từ những quan sát này: giảm số lần đọc phải vào cơ sở dữ liệu (5.3), giữ khóa lớp ngắn hơn (5.5), giới hạn số request được xử lý cùng lúc (5.2) và thử đổi cỡ pool (5.6).
+Từ đó nhóm chọn bốn hướng để thử ở mục 5: bớt số lần đọc vào cơ sở dữ liệu (5.3), giữ khóa lớp ngắn hơn (5.5), giới hạn số request xử lý cùng lúc (5.2) và đổi cỡ pool (5.6).
 
 ## 5. Các cải tiến
 
@@ -238,12 +242,12 @@ Ba session ngày 25/11 (`2/16/32`, `3/24/32`, `4/32/64`), 26/11 (`3/32/32`, `3/4
 | Session và cấu hình | VU | req/s | p95 (ms) | Enroll-201/s | Tới 201 p95 (ms) | Bị 429 (%) | Lỗi (%) | Bất biến |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | 25/11 · Không giới hạn | 3.000 | 875,7 (848,7–885,1) | 5.103 (4.596–5.286) | 189,1 (178,5–191,5) | 5.242 (4.606–5.315) | 0,0 | 0,0 | PASS |
-| 25/11 · `3/24/32` | 3.000 | 1.934,6 (1.824,2–2.027,8) | 987 (776–1.378) | 109,6 (108,6–111,7) | 8.674 (8.569–9.472) | 55,6 | 0,0 | PASS |
+| 25/11 · `3/24/32` | 3.000 | 1.934,6 (1.824,2–2.027,8) | 986 (776–1.378) | 109,6 (108,6–111,7) | 8.674 (8.569–9.472) | 55,6 | 0,0 | PASS |
 | 26/11 · Không giới hạn | 3.000 | 876,3 (860,6–1.020,5) | 4.826 (4.277–4.840) | 193,4 (182,4–224,6) | 4.714 (4.714–5.269) | 0,0 | 0,0 | PASS |
 | 26/11 · `3/48/32` | 3.000 | 1.925,4 (1.894,9–1.970,0) | 828 (684–846) | 160,1 (149,3–166,0) | 7.239 (7.090–7.422) | 62,3 | 0,0 | PASS |
 | 27/11 · Không giới hạn | 3.000 | 897,0 (838,7–902,9) | 4.803 (4.682–4.930) | 191,2 (176,6–196,2) | 4.884 (4.844–4.950) | 0,0 | 0,0 | PASS |
-| 27/11 · `3/96/32` | 3.000 | 1.884,1 (1.648,8–1.945,1) | 936 (743–1.446) | 176,4 (144,2–188,3) | 4.942 (3.921–6.870) | 65,7 | 0,0 | PASS |
-| 26/11 · Không giới hạn | 10.000 | 1.028,1 (997,1–1.127,4) | 14.724 (13.543–15.219) | 92,9 (89,6–101,5) | 18.832 (15.998–19.561) | 0,0 | 3,2 | PASS |
+| 27/11 · `3/96/32` | 3.000 | 1.884,1 (1.648,8–1.945,1) | 936 (743–1.445) | 176,4 (144,2–188,3) | 4.942 (3.921–6.870) | 65,7 | 0,0 | PASS |
+| 26/11 · Không giới hạn | 10.000 | 1.028,1 (997,1–1.127,4) | 14.724 (13.543–15.218) | 92,9 (89,6–101,5) | 18.832 (15.998–19.561) | 0,0 | 3,2 | PASS |
 | 26/11 · `3/48/32` | 10.000 | 2.424,0 (2.281,6–2.518,9) | 2.953 (2.946–3.508) | 119,5 (112,7–119,7) | 18.463 (17.031–20.290) | 68,5 | 1,5 | PASS |
 | 27/11 · Không giới hạn | 10.000 | 1.128,8 (1.096,7–1.182,3) | 12.626 (11.509–14.419) | 106,1 (104,9–109,1) | 20.074 (16.854–21.268) | 0,0 | 3,0 | PASS |
 | 27/11 · `3/96/32` | 10.000 | 2.638,6 (2.452,3–2.684,2) | 2.710 (2.665–3.366) | 152,9 (147,6–160,4) | 16.345 (14.683–16.783) | 74,3 | 1,2 | PASS |
@@ -256,19 +260,19 @@ Ba session ngày 25/11 (`2/16/32`, `3/24/32`, `4/32/64`), 26/11 (`3/32/32`, `3/4
 
 Ở 10.000 VU, nới nhóm ghi làm enroll-201/s tăng vượt sai lệch: +28,6% với `3/48/32`, +27,2% với `3/64/32` và +44,2% với `3/96/32`. p95 giảm 73,8–79,9%. Nhóm đọc vẫn bị giữ ở 32 suất, nên phần lớn 429 rơi vào request đọc và nhường chỗ cho đường ghi. Thời gian tới 201 p95 không cải thiện vượt sai lệch ở cấu hình nào.
 
-Số liệu đầy đủ của ba session nằm trong [báo cáo admission control trên tải đăng ký](B-rush-report.md). Lượt `4/32/64` ở 10.000 VU có một lần `replay_mismatch`, được bàn ở mục 7.
+Phụ lục C ghi kết quả của mọi cấu hình đã thử. Lượt `4/32/64` ở 10.000 VU có một lần `replay_mismatch`, được bàn ở mục 7.
 
 Ngày 02/12, nhóm đo lại mức 64 và 96 sau khi đã nâng giới hạn kết nối Tomcat. Ở 3.000 VU, enroll-201/s giảm từ 173,7 xuống 157,1 với `3/64/32` (−9,6%) và 163,6 với `3/96/32` (−5,8%), cả hai vượt sai lệch. Ở 10.000 VU, `3/96/32` tăng enroll-201/s từ 80,7 lên 134,2 (+66,4%, vượt sai lệch) nhưng thời gian tới 201 p95 vẫn không cải thiện. Trong session 27/11, `3/96/32` vừa đủ đạt ngưỡng D6 ở 3.000 VU, với thời gian tới 201 p95 là 4.942 ms so với ngưỡng 5.000 ms. Lượt ngày 02/12 không đạt lại được, con số này là 5.601 ms.
 
 #### 5.2.3. Đăng nhập riêng
 
-Nhóm so cấu hình không giới hạn (B-off) với B-on, giới hạn đăng nhập, ghi và đọc ở mức 3, 48 và 32. Cả hai chạy trên commit `a82e8a4`. [Thiết lập và số liệu chi tiết](B-login-overlap-report.md)
+Nhóm so cấu hình không giới hạn (B-off) với B-on, giới hạn đăng nhập, ghi và đọc ở mức 3, 48 và 32. Cả hai chạy trên commit `a82e8a4`.
 
 Ở 500 VU, B-on giảm số lượt đăng nhập thành công từ 26,2 xuống 22,4 lượt/giây. Trong nhóm lấy được token, thời gian tới token p50 giảm từ 13,91 xuống 4,04 giây. p95 tăng từ 16,19 lên 17,36 giây, trong mức sai lệch giữa các lần chạy. Với B-on, 30,0% lượt đăng nhập bỏ cuộc sau sáu phản hồi 429. Các lượt bỏ cuộc nằm ngoài mẫu tính độ trễ tới token. Kết quả này chưa cho thấy cấu hình B-on cải thiện khả năng đăng nhập ở mức tải đã đo. [Kết quả B-login](../load/results/2026-12-01-B-login/tables.md)
 
 #### 5.2.4. Đăng nhập chồng lên đăng ký
 
-Ở 3.000 VU, nhóm rút cửa sổ đăng nhập xuống 30 giây để các lượt đăng nhập tiếp tục diễn ra trong giai đoạn đăng ký. Với B-off, p95 60,6 giây phản ánh ngưỡng timeout 60 giây của k6. Tổng cộng 3.120 request không có phản hồi qua ba lần chạy B-off. B-on đưa p95 xuống 0,389 giây và không ghi nhận request không phản hồi. Ở cấu hình này, 61,1% request nhận 429. [Kết quả B-overlap](../load/results/2026-12-01-B-overlap/tables.md) · [Log timeout](../load/results/2026-12-01-B-overlap/k6/run-B-off-3000-r2.txt)
+Ở 3.000 VU, nhóm rút cửa sổ đăng nhập xuống 30 giây để các lượt đăng nhập tiếp tục diễn ra trong giai đoạn đăng ký. Với B-off, p95 lên tới 60,6 giây, tức là nhiều request chờ đến khi k6 tự ngắt ở 60 giây. Tổng cộng 3.120 request không có phản hồi qua ba lần chạy B-off. B-on đưa p95 xuống 0,389 giây và không ghi nhận request không phản hồi. Ở cấu hình này, 61,1% request nhận 429. [Kết quả B-overlap](../load/results/2026-12-01-B-overlap/tables.md)
 
 | Chỉ số | B-off | B-on |
 | --- | ---: | ---: |
@@ -278,7 +282,7 @@ Nhóm so cấu hình không giới hạn (B-off) với B-on, giới hạn đăng
 | VU lấy được token | 2.785/3.000 (92,8%) | 1.429/3.000 (47,6%) |
 | Kiểm tra bất biến dữ liệu | PASS | PASS |
 
-B-on đạt cả ba điều kiện về đăng ký trong phép đo overlap. Thông lượng phản hồi 201 không giảm, p95 tới 201 giảm và p95 giảm. Bảy bất biến dữ liệu đều đạt ở cả hai cấu hình. Tuy nhiên, 52,4% VU ở B-on vẫn chưa lấy được token khi lượt đo kết thúc. Các VU đã đăng nhập có thể đăng ký và hủy nhiều lần, nên enroll-201/s đo tốc độ phản hồi 201 trong nhóm này. [Tiêu chí đánh giá B](B-rush-report.md#nhận-xét-và-quyết-định)
+Với những VU đã đăng nhập được, B-on tốt hơn hẳn: enroll-201/s cao gấp sáu lần, thời gian tới 201 và p95 đều giảm. Nhưng 52,4% VU vẫn chưa có token khi lượt đo kết thúc. Enroll-201/s cao là do các VU đã có token đăng ký rồi hủy nhiều lần, trong khi số VU có token lại ít hơn B-off.
 
 Lượt đo này chỉ giữ tải 60 giây, nên chưa cho biết những VU còn lại có lấy được token về sau hay không. Mục 5.2.5 đo lại với thời gian giữ tải dài hơn.
 
@@ -303,7 +307,7 @@ Session thứ hai đo đăng nhập chồng lên đăng ký ở 3.000 VU. Cửa 
 
 | Cấu hình (3.000 VU, giữ tải 450 giây) | req/s | p95 (ms) | p99 (ms) | Enroll-201/s | Tới 201 p95 (ms) | VU có token (%) | VU tới 201 p95 (s) | Không phản hồi | Bị 429 (%) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Không giới hạn (chồng tải 30 giây) | 1.158,5 (1.150,0–1.163,8) | 2.699 (2.686–2.734) | 6.273 (6.192–6.379) | 245,8 (244,6–246,6) | 2.798 (2.763–2.799) | 100,0 | 127,3 | 366 (223–770) | 0,0 |
+| Không giới hạn (chồng tải 30 giây) | 1.158,5 (1.150,0–1.163,8) | 2.699 (2.686–2.734) | 6.273 (6.191–6.379) | 245,8 (244,6–246,6) | 2.798 (2.763–2.799) | 100,0 | 127,3 | 366 (223–770) | 0,0 |
 | `ADMIT_LOGIN=3` (chồng tải 30 giây) | 1.128,1 (1.094,0–1.147,8) | 1.664 (1.643–1.702) | 2.223 (2.192–2.228) | 268,8 (261,2–273,5) | 1.876 (1.850–1.893) | 83,0 (80,4–84,7) | Chưa đạt 95% | 0 | 26,7 |
 | `ADMIT_LOGIN=2` (chồng tải 30 giây) | 1.095,4 (1.094,8–1.121,2) | 1.248 (1.245–1.261) | 1.788 (1.768–1.812) | 264,9 (264,4–271,3) | 1.477 (1.464–1.489) | 64,2 (63,6–66,1) | Chưa đạt 95% | 0 | 33,0 |
 | Không giới hạn, rải đăng nhập 250 giây | 1.364,9 (1.351,8–1.377,3) | 2.501 (2.462–2.566) | 3.496 (3.489–3.552) | 290,4 (287,4–292,8) | 2.696 (2.659–2.748) | 100,0 | 276,4 | 0 | 0,0 |
@@ -316,19 +320,19 @@ Rải đăng nhập trong 250 giây cho kết quả tốt hơn: mọi VU đều 
 
 #### 5.2.6. Đánh đổi và quyết định
 
-Admission control giữ được độ trễ thấp cho các request được nhận. Đổi lại, những người khác nhận 429 và phải thử lại nhiều lần. Trên một máy 4 vCPU, việc chia suất chỉ tách ba nhóm được một phần, vì chúng vẫn dùng chung CPU, 200 luồng Tomcat và 20 kết nối cơ sở dữ liệu. Khi đăng nhập bị giới hạn chặt trong lúc nhóm ghi chạy hết công suất, người đăng nhập sau phải chờ rất lâu.
+Admission control giúp các request được nhận chạy nhanh, nhưng những người khác nhận 429 và phải thử lại nhiều lần. Trên một máy 4 vCPU, việc chia suất chỉ tách ba nhóm được một phần, vì chúng vẫn dùng chung CPU, 200 luồng Tomcat và 20 kết nối cơ sở dữ liệu. Khi đăng nhập bị giới hạn chặt trong lúc nhóm ghi chạy hết công suất, người đăng nhập sau phải chờ rất lâu.
 
 Cả hai cách giới hạn đều chưa đạt tiêu chí giữ khi xét cả tốc độ đăng ký và số người vào được hệ thống. Nhóm giữ lại code cùng ba biến môi trường để bật nhanh khi có sự cố, và để mặc định bằng 0 (tắt).
 
 ### 5.3. Cache đọc cho danh sách lớp và đợt đăng ký
 
-Nhóm so sánh cấu hình C-off với C-on. C-on bật cache đọc với thời gian lưu trữ 1 giây. Hai cấu hình chạy xen kẽ nhau, mỗi mức tải ba lần, ở 1.000 và 3.000 VU. [Thiết lập và số liệu chi tiết](C-report.md)
+Nhóm so sánh cấu hình C-off với C-on. C-on bật cache đọc với thời gian lưu trữ 1 giây. Hai cấu hình chạy xen kẽ nhau, mỗi mức tải ba lần, ở 1.000 và 3.000 VU.
 
 #### 5.3.1. Hạn chế cũ và cải tiến
 
 Ở lượt đo mốc ngày 24/11, mỗi request đọc mất 133–142 ms phía server ở 1.000 và 3.000 VU, hầu hết thời gian đó là truy vấn DB. Mọi VU gửi cùng một truy vấn `GET /sections`, nên DB lặp lại một việc hàng trăm lần mỗi giây. [Kết quả](../load/results/2026-11-24-stage1/tables.md)
 
-Nhóm thêm cache trong bộ nhớ cho `GET /sections` và `GET /registration`. Kết quả được giữ 1 giây cho từng bộ điều kiện lọc. `GET /registration` vẫn trả giờ thật của server. Đăng nhập, đăng ký và hủy vẫn đọc thẳng DB, nên không quyết định nào dựa trên dữ liệu cũ. Cache này nằm ở server và khác với ETag đã có từ pha 1: ETag giúp client không phải tải lại nội dung chưa đổi, còn cache giúp server không phải truy vấn lại. Sau lượt đo, nhóm bổ sung việc xóa cache ngay khi admin lưu lớp hoặc đợt đăng ký. Kịch bản tải không có thao tác admin, nên bổ sung này không ảnh hưởng số liệu bên dưới. [Mã nguồn cache](../src/main/java/vn/edu/vnu/registration/domain/TtlCache.java)
+Nhóm thêm cache trong bộ nhớ cho `GET /sections` và `GET /registration`. Kết quả được giữ 1 giây cho từng bộ điều kiện lọc, tối đa 1.000 bộ để không tốn bộ nhớ. `GET /registration` vẫn trả giờ thật của server. Đăng nhập, đăng ký và hủy vẫn đọc thẳng DB, nên không quyết định nào dựa trên dữ liệu cũ. Cache này nằm ở server và khác với ETag đã có từ pha 1: ETag giúp client không phải tải lại nội dung chưa đổi, còn cache giúp server không phải truy vấn lại. Sau lượt đo, nhóm bổ sung việc xóa cache ngay khi admin lưu lớp hoặc đợt đăng ký. Kịch bản tải không có thao tác admin, nên bổ sung này không ảnh hưởng số liệu bên dưới. [Mã nguồn cache](../src/main/java/vn/edu/vnu/registration/domain/TtlCache.java)
 
 #### 5.3.2. Kết quả chạy
 
@@ -345,9 +349,9 @@ Nhóm thêm cache trong bộ nhớ cho `GET /sections` và `GET /registration`. 
 
 Ở 3.000 VU, req/s tăng 15,1%. Enroll-201/s tăng 10,2%. p95 giảm 13,7% và thời gian tới 201 p95 giảm 12,9%. Ở 1.000 VU, p99 tăng 13,1% và thời gian tới 201 p95 tăng 16,9%. [Kết quả C](../load/results/2026-11-29-C/tables.md)
 
-Theo quy tắc so sánh của nhóm, chỉ req/s ở 3.000 VU tăng vượt sai lệch giữa các lần chạy. Các thay đổi còn lại đều trong sai lệch, kể cả mức tăng của p99 và thời gian tới 201 p95 ở 1.000 VU. Không lượt nào có lỗi 5xx, và bảy bất biến dữ liệu đều PASS. Đổi lại, số chỗ và trạng thái đợt ở hai endpoint đọc có thể cũ tối đa 1 giây. Vì vậy, số phản hồi 409 tăng ở cả hai mức tải. [Đánh đổi](C-report.md#đánh-đổi)
+Theo quy tắc so sánh của nhóm, chỉ req/s ở 3.000 VU tăng vượt sai lệch giữa các lần chạy. Các thay đổi còn lại đều trong sai lệch, kể cả mức tăng của p99 và thời gian tới 201 p95 ở 1.000 VU. Không lượt nào có lỗi 5xx, và bảy bất biến dữ liệu đều PASS. Đổi lại, số chỗ và trạng thái đợt ở hai endpoint đọc có thể cũ tối đa 1 giây. Vì vậy, số phản hồi 409 tăng ở cả hai mức tải: từ 35 lên 82 ở 1.000 VU và từ 3.330 lên 4.158 ở 3.000 VU.
 
-C đạt tiêu chí giữ (mục 2.5), nên nhóm giữ C và đặt mặc định `READ_CACHE_TTL_MS=1000`. Bằng chứng còn yếu, vì req/s là lợi ích rõ duy nhất. Thời gian xử lý request đọc phía server giảm từ 147–162 ms xuống khoảng 6 ms, nhưng phần năng lực dư ra chủ yếu thành hàng đợi ở đường ghi. Mục 5.5 xử lý điểm nghẽn này. [Quyết định C](C-report.md#quyết-định) · [Mục 5.5](#55-rút-ngắn-giao-dịch-đăng-ký)
+C đạt tiêu chí giữ (mục 2.5), nên nhóm giữ C và đặt mặc định `READ_CACHE_TTL_MS=1000`, dù chỉ có req/s tăng rõ. Request đọc giờ chỉ mất khoảng 6 ms ở server thay vì 147–162 ms. Các VU đọc xong nhanh hơn thì dồn sang bước đăng ký và xếp hàng ở đó, mục 5.5 xử lý chỗ này.
 
 ### 5.4. Trả 503 khi hết kết nối cơ sở dữ liệu
 
@@ -368,13 +372,13 @@ Nhóm thêm `CannotCreateTransactionException` vào cùng hàm xử lý lỗi c�
 
 #### 5.4.3. Kết quả và đánh đổi
 
-Từ khi có thay đổi, các gói kết quả ghi nhận bốn lần hết kết nối trên code mới, đều trả 503: một lần ngày 07/12 (mục 5.5) và ba lần ngày 08/12 ([bảng ngoại lệ](../load/results/2026-12-08-X1-overlap/failures.csv)). Session ngày 08/12 có hơn 6,9 triệu request trên bốn cấu hình. Bảng ở mục 4.4 ghi 3.612.621 request vì chỉ tính hai cấu hình có lỗi.
+Từ khi có thay đổi, các gói kết quả ghi nhận năm lần hết kết nối trên code mới, đều trả 503: một lần ngày 07/12 (mục 5.5), một lần ở lượt profile và ba lần ở session đăng nhập chồng lên đăng ký ngày 08/12 ([bảng ngoại lệ](../load/results/2026-12-08-X1-overlap/failures.csv)). Session này có hơn 6,9 triệu request trên bốn cấu hình. Bảng ở mục 4.4 ghi 3.612.621 request vì chỉ tính hai cấu hình có lỗi.
 
 Đoạn code này chỉ chạy khi có ngoại lệ. Nhóm không đo riêng ảnh hưởng của nó tới tốc độ và chưa thấy ảnh hưởng nào trong các lượt đo sau đó. Giao dịch chưa mở được nên dữ liệu không đổi, và client có thể gửi lại an toàn với cùng `Idempotency-Key`.
 
 ### 5.5. Rút ngắn giao dịch đăng ký
 
-Nhóm so bản trước thay đổi (E-off) với bản đã rút ngắn giao dịch (E-on). Cả hai đều bật cache đọc (`READ_CACHE_TTL_MS=1000`). Hai cấu hình chạy xen kẽ nhau, mỗi mức tải ba lần, ở 1.000 và 3.000 VU. [Thiết lập và số liệu chi tiết](E-report.md)
+Nhóm so bản trước thay đổi (E-off) với bản đã rút ngắn giao dịch (E-on). Cả hai đều bật cache đọc (`READ_CACHE_TTL_MS=1000`). Hai cấu hình chạy xen kẽ nhau, mỗi mức tải ba lần, ở 1.000 và 3.000 VU.
 
 #### 5.5.1. Hạn chế cũ và cải tiến
 
@@ -401,7 +405,7 @@ Luật nghiệp vụ, thứ tự khóa và nội dung phản hồi giữ nguyên
 | Phiên chờ khóa | 6,22 | 5,60 | 6,56 | 5,82 |
 | Bất biến | PASS | PASS | PASS | PASS |
 
-Ở 3.000 VU, enroll-201/s tăng 16,0%, vượt sai lệch giữa các lần chạy. Dải ba lần chạy của E-on (243,4–248,1) nằm hẳn trên dải của E-off (209,5–241,4). Ngoài ra, req/s tăng 13,7%. p95 giảm 14,0% và thời gian tới 201 p95 giảm 11,1%. Ba mức thay đổi này cùng chiều cải thiện nhưng trong sai lệch, vì một lượt E-off cao hẳn hai lượt còn lại. Ở 1.000 VU, p99 giảm 9,0%, vượt sai lệch. Các chỉ số còn lại ở mức này đều trong sai lệch. Một lượt E-on ở 3.000 VU có 1 lỗi 5xx (`CannotCreateTransactionException`, trả 503, xem mục 5.4) trên tổng 321.122 request của ba lượt. Không lượt nào có phát lại sai lệch. [Kết quả E](../load/results/2026-12-07-E/tables.md)
+Ở 3.000 VU, enroll-201/s tăng 16,0%, vượt sai lệch giữa các lần chạy. Dải ba lần chạy của E-on (243,4–248,1) nằm hẳn trên dải của E-off (209,5–241,4). Ngoài ra, req/s tăng 13,7%. p95 giảm 14,0% và thời gian tới 201 p95 giảm 11,1%. Ba chỉ số này đều tốt lên nhưng vẫn trong sai lệch, vì một lượt E-off chạy nhanh hơn hẳn hai lượt kia. Ở 1.000 VU, p99 giảm 9,0%, vượt sai lệch. Các chỉ số còn lại ở mức này đều trong sai lệch. Một lượt E-on ở 3.000 VU có 1 lỗi 5xx (`CannotCreateTransactionException`, trả 503, xem mục 5.4) trên tổng 321.122 request của ba lượt. Mọi lần gửi lại đều nhận đúng phản hồi cũ. [Kết quả E](../load/results/2026-12-07-E/tables.md)
 
 Lợi ích của E đến từ việc giữ khóa lớp ngắn hơn. Ở 3.000 VU, `dbMs` của một lượt đăng ký giảm 20,2% và số phiên chờ khóa giảm 11,2%. Hai mức giảm này khớp với mức tăng 16,0% của enroll-201/s. Ở 1.000 VU, tranh chấp khóa còn thấp, nên thay đổi chỉ thấy ở p99. E đi kèm một ràng buộc: đọc danh sách lớp đã đăng ký trước khi khóa lớp chỉ an toàn vì giao dịch đã khóa tài khoản sinh viên từ đầu.
 
@@ -415,7 +419,7 @@ Mục 4.5 cho thấy request xếp hàng ở pool kết nối, nên nhóm thử 
 | ---: | --- | --- | --- | --- | --- |
 | 1.000 | Mặc định | 1.064,7 (959,7–1.110,4) | 259,2 (233,7–270,3) | 902 (827–1.064) | 1.001 (957–1.199) |
 | 1.000 | Pool 10 | 1.020,4 (991,0–1.027,0) | 248,7 (241,2–250,0) | 982 (960–1.031) | 1.111 (1.085–1.174) |
-| 1.000 | Pool 40 | 1.054,7 (1.017,4–1.077,5) | 256,8 (247,9–262,0) | 922 (888–968) | 1.077 (1.054–1.168) |
+| 1.000 | Pool 40 | 1.054,7 (1.017,4–1.077,5) | 256,8 (247,9–262,0) | 922 (888–967) | 1.077 (1.054–1.168) |
 | 1.000 | 100 luồng | 1.095,4 (1.091,6–1.118,3) | 266,5 (265,3–271,8) | 797 (775–808) | 907 (884–983) |
 | 1.000 | 400 luồng | 987,4 (933,4–1.078,3) | 240,6 (227,6–263,0) | 1.290 (1.100–1.427) | 1.484 (1.186–1.535) |
 | 1.000 | Chờ tối đa 2 giây | 1.064,6 (1.053,4–1.118,9) | 259,7 (256,6–272,4) | 915 (819–938) | 1.047 (941–1.050) |
@@ -426,7 +430,7 @@ Mục 4.5 cho thấy request xếp hàng ở pool kết nối, nên nhóm thử 
 | 3.000 | 400 luồng | 1.120,5 (1.088,4–1.230,5) | 249,6 (239,2–272,7) | 3.788 (3.339–3.790) | 3.929 (3.505–3.981) |
 | 3.000 | Chờ tối đa 2 giây | 1.168,7 (1.067,7–1.190,3) | 248,7 (227,9–254,9) | 3.609 (3.279–3.674) | 3.436 (3.247–3.485) |
 
-Không giá trị nào tốt hơn mặc định vượt sai lệch. Tăng lên 400 luồng còn kém hơn vượt sai lệch ở hai chỗ: p95 tại 1.000 VU và thời gian tới 201 p95 tại 3.000 VU. Kết quả này hợp với nhận định rằng CPU là điểm nghẽn chính: thêm luồng hay thêm kết nối không tạo thêm CPU. Nhóm giữ cấu hình mặc định.
+Không giá trị nào tốt hơn mặc định vượt sai lệch. Tăng lên 400 luồng còn kém hơn vượt sai lệch ở hai chỗ: p95 tại 1.000 VU và thời gian tới 201 p95 tại 3.000 VU. Kết quả này hợp với nhận định rằng CPU là điểm nghẽn chính: thêm luồng hay thêm kết nối không tạo thêm CPU. Hai cấu hình còn sinh thêm lỗi 5xx do hết kết nối: 85 lỗi khi chỉ chờ 2 giây và 7 lỗi với 400 luồng, trong khi bốn cấu hình kia không có lỗi nào. Nhóm giữ cấu hình mặc định.
 
 ## 6. Lượt đo cuối
 
@@ -451,32 +455,33 @@ Hai thành viên chạy cùng một notebook trên hai tài khoản Kaggle vào 
 | 1.000 | p95 (ms) | 1.052 | 1.119 | +6,3% | 1.133 | 1.248 | +10,1% | trong sai lệch |
 | 1.000 | p99 (ms) | 1.588 | 1.809 | +13,9% | 1.666 | 1.952 | +17,2% | kém hơn ở session 1 |
 | 1.000 | Tới 201 p95 (ms) | 1.171 | 1.438 | +22,8% | 1.273 | 1.579 | +24,1% | kém hơn ở session 1 |
-| 1.000 | Tỷ lệ 201 (%) | 99,9 | 99,5 | −0,4% | 99,8 | 99,5 | −0,3% | kém hơn ở session 2 |
+| 1.000 | Tỷ lệ 201 (%) | 99,9 | 99,5 | −0,4% | 99,8 | 99,5 | −0,3% | kém hơn ở cả hai |
 | 3.000 | req/s | 1.056,2 | 1.136,7 | +7,6% | 1.070,4 | 1.203,1 | +12,4% | trong sai lệch |
 | 3.000 | Enroll-201/s | 234,8 | 237,6 | +1,2% | 232,5 | 250,8 | +7,9% | trong sai lệch |
 | 3.000 | p95 (ms) | 3.908 | 3.270 | −16,3% | 3.982 | 3.231 | −18,9% | trong sai lệch |
 | 3.000 | p99 (ms) | 4.871 | 5.210 | +7,0% | 5.288 | 5.093 | −3,7% | trong sai lệch |
 | 3.000 | Tới 201 p95 (ms) | 4.008 | 3.620 | −9,7% | 4.241 | 3.343 | −21,2% | trong sai lệch |
-| 3.000 | Tỷ lệ 201 (%) | 86,5 | 83,2 | −3,8% | 86,0 | 81,8 | −4,9% | kém hơn ở cả hai |
+| 3.000 | Tỷ lệ 201 (%) | 86,5 | 83,2 | −3,9% | 86,0 | 81,8 | −4,9% | kém hơn ở cả hai |
 | 10.000 | req/s | 1.050,7 | 1.286,0 | +22,4% | 1.105,5 | 1.182,1 | +6,9% | trong sai lệch |
 | 10.000 | Enroll-201/s | 93,7 | 109,6 | +17,0% | 106,2 | 105,0 | −1,2% | trong sai lệch |
 | 10.000 | p95 (ms) | 13.631 | 13.519 | −0,8% | 12.297 | 14.884 | +21,0% | trong sai lệch |
 | 10.000 | p99 (ms) | 14.217 | 15.078 | +6,1% | 14.368 | 16.573 | +15,3% | trong sai lệch |
 | 10.000 | Tới 201 p95 (ms) | 19.502 | 14.785 | −24,2% | 18.708 | 15.734 | −15,9% | tốt hơn ở session 1 |
-| 10.000 | Tỷ lệ 201 (%) | 33,5 | 28,4 | −15,2% | 34,1 | 30,2 | −11,5% | kém hơn ở session 1 |
+| 10.000 | Tỷ lệ 201 (%) | 33,5 | 28,4 | −15,4% | 34,1 | 30,2 | −11,5% | kém hơn ở session 1 |
 | 10.000 | Lỗi (%) | 3,6 | 0,0 | −100,0% | 3,2 | 0,0 | −100,0% | tốt hơn ở cả hai |
 | 10.000 | Không có phản hồi | 3.515 | 0 | −100,0% | 3.573 | 0 | −100,0% | tốt hơn ở cả hai |
 
-Có hai kết quả vượt sai lệch ở cả hai session:
+Có ba kết quả vượt sai lệch ở cả hai session:
 
 - Ở 10.000 VU, lỗi về 0. Số request không có phản hồi trong mỗi lượt giảm từ khoảng 3.500 xuống 0.
 - Ở 3.000 VU, tỷ lệ 201 giảm 3,3 và 4,2 điểm phần trăm. Đây là điểm kém đi, lý do nằm ở mục 6.4.
+- Ở 1.000 VU, tỷ lệ 201 cũng giảm, nhưng chỉ 0,4 và 0,3 điểm.
 
 Các thay đổi còn lại nằm trong sai lệch ở ít nhất một session, nên chưa đủ bằng chứng để kết luận.
 
-Hết lỗi không có nghĩa là mọi sinh viên đều đăng ký được. Session 2 có đo tỷ lệ VU có ít nhất một lượt đăng ký thành công. Từ 3.000 VU trở xuống, cả hai bản đều đạt 100%. Ở 10.000 VU, bản cuối đạt 67,1% (54,9–71,9%) và bản pha 1 đạt 64,5% (58,6–66,3%), chênh nhau trong sai lệch. Ở lượt thấp nhất của bản cuối, 4.507 VU chưa đăng ký được lần nào khi hết giờ. Các VU trong kịch bản đăng ký rồi hủy liên tục, nên con số này không phải là số sinh viên giữ được lớp.
+Không còn lỗi, nhưng vẫn có nhiều VU không đăng ký được. Từ 3.000 VU trở xuống, mọi VU ở cả hai bản đều có ít nhất một lượt thành công. Ở 10.000 VU, bản cuối chỉ có 65,9% và 67,1% ở hai session, bản pha 1 là 60,9% và 64,5%, chênh nhau trong sai lệch. Ở lượt thấp nhất của bản cuối (54,9%), 4.507 VU chưa đăng ký được lần nào khi hết giờ. Đây cũng không phải số sinh viên giữ được lớp, vì các VU đăng ký rồi hủy liên tục.
 
-Ở session 2, số câu lệnh gửi tới PostgreSQL cho mỗi request giảm 12,1% đến 15,6% tùy mức tải, vượt sai lệch ở cả năm mức. Cache và giao dịch rút ngắn đều bỏ bớt truy vấn nên đây là kết quả nhóm chờ đợi.
+Số câu lệnh gửi tới PostgreSQL cho mỗi request giảm 12,1% đến 15,6% tùy mức tải, vượt sai lệch ở cả năm mức và cả hai session. Cache và giao dịch rút ngắn đều bỏ bớt truy vấn nên đây là kết quả nhóm chờ đợi.
 
 ### 6.3. So từng cặp lượt chạy
 
@@ -485,18 +490,18 @@ Trong mỗi lần lặp, hai bản chạy liền nhau, nên có thể so chúng 
 | Chỉ số | 100 VU | 300 VU | 1.000 VU | 3.000 VU | 10.000 VU |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | req/s | 3 | 4 | 4 | 6 | 5 |
-| Enroll-201/s | 1 | 4 | 4 | 6 | 3 |
-| p95 | 1 | 4 | 3 | 6 | 3 |
+| Enroll-201/s | 3 | 4 | 4 | 6 | 3 |
+| p95 | 2 | 4 | 3 | 6 | 3 |
 
 Ở 3.000 VU, `main` tốt hơn trong cả sáu cặp, ở cả ba chỉ số. Ở 100 và 300 VU máy còn rảnh nên hai bản gần như bằng nhau. Ở 1.000 và 10.000 VU kết quả chưa rõ ràng.
 
-Nhóm chỉ nghĩ ra cách đọc này sau khi đã có số liệu, nên coi nó là bằng chứng bổ sung. Các cặp trong cùng một session cũng không hoàn toàn độc lập, và bảng xét nhiều chỉ số ở nhiều mức tải. Quy tắc ở mục 2.5 vẫn là căn cứ chính. Lượt thử ngày 03/12, khi `main` chưa có giao dịch rút ngắn, cho kết quả tốt hơn ở hai trên ba cặp.
+Nhóm nghĩ ra cách so này sau khi đã xem số liệu, nên chỉ dùng để tham khảo. Kết luận chính vẫn theo quy tắc ở mục 2.5. Lượt thử ngày 03/12, khi `main` chưa có giao dịch rút ngắn, cho kết quả tốt hơn ở hai trên ba cặp.
 
 ### 6.4. Những chỗ kém hơn bản pha 1
 
 - Tỷ lệ 201 ở 3.000 VU giảm từ 86,5% xuống 83,2% và từ 86,0% xuống 81,8%, vượt sai lệch ở cả hai session. Nguyên nhân có khả năng cao là cache: danh sách lớp còn chỗ có thể cũ tới 1 giây, nên nhiều VU chọn phải lớp vừa đầy và nhận 409. Lượt đo riêng của cache cũng cho thấy tỷ lệ này giảm, 0,2 điểm ở 1.000 VU và 1,1 điểm ở 3.000 VU. Bản cuối còn các thay đổi khác, nên nhóm chưa tách riêng được phần của cache. Kịch bản k6 cũng chỉ chọn trong 10 lớp còn chỗ đầu tiên, nên các VU có thể tranh nhau nhiều hơn thực tế.
-- Ở 1.000 VU, bản cuối chậm hơn ở phần đuôi. P99 cao hơn 13,9% và 17,2%, thời gian tới 201 p95 cao hơn 22,8% và 24,1%. Mức tăng vượt sai lệch ở session 1, còn ở session 2 thì trong sai lệch. Lượt đo riêng của cache (mục 5.3) cũng cho thấy hai chỉ số này tăng ở 1.000 VU.
-- Thời gian server xử lý một lượt đăng ký dài hơn. Ở 3.000 VU, `apiMs` tăng từ 208 lên 312 ms (session 2). Request đọc không còn chờ kết nối, nên VU đi tới bước đăng ký nhanh hơn và tải dồn sang đường ghi. Điều này có thể cũng giải thích phần đuôi ở 1.000 VU.
+- Ở 1.000 VU, các request chậm nhất của bản cuối còn chậm hơn bản pha 1: p99 cao hơn 13,9% và 17,2%, thời gian tới 201 p95 cao hơn 22,8% và 24,1%. Mức tăng vượt sai lệch ở session 1, còn ở session 2 thì trong sai lệch. Lượt đo riêng của cache (mục 5.3) cũng cho thấy hai chỉ số này tăng ở 1.000 VU.
+- Thời gian server xử lý một lượt đăng ký dài hơn. Ở 3.000 VU, `apiMs` tăng từ 208 lên 325 ms ở session 1 và lên 312 ms ở session 2. Request đọc không còn phải chờ kết nối, nên các VU tới bước đăng ký nhanh hơn và dồn lại ở đó. Có thể vì vậy mà p99 ở 1.000 VU cũng tăng.
 
 ### 6.5. Mức tải đạt ngưỡng
 
@@ -506,7 +511,7 @@ Theo D6, cả bản pha 1 và bản cuối đều đạt tới 1.000 VU, ở c�
 
 ### 6.6. Điểm nghẽn còn lại
 
-Request đọc giờ tốn rất ít thời gian ở server: ở 3.000 VU, `apiMs` của GET giảm từ 140 xuống 5 ms. Dù vậy CPU cả máy vẫn ở mức 92%, bằng bản pha 1.
+Request đọc giờ tốn rất ít thời gian ở server: ở 3.000 VU, `apiMs` của GET giảm từ 140–148 xuống 5–6 ms. Dù vậy CPU cả máy vẫn ở mức 92%, bằng bản pha 1.
 
 Để biết CPU được dùng vào đâu, ngày 08/12 nhóm chạy một lượt 3.000 VU trên `main` với Java Flight Recorder và `pg_stat_statements`. Code ứng dụng ở lượt này giống hệt bản đo cuối. Vì chỉ có một lượt, số liệu dùng để xem tỷ trọng chứ không để so sánh.
 
@@ -514,7 +519,7 @@ Request đọc giờ tốn rất ít thời gian ở server: ở 3.000 VU, `apiM
 - Trong PostgreSQL, câu `SELECT … FOR UPDATE` khóa các lớp cần đăng ký chiếm gần hết thời gian: 587 giây cộng dồn, trong khi câu đứng thứ hai chỉ 8,6 giây. Phần lớn là thời gian chờ khóa, trung bình có 6,4 phiên chờ cùng lúc.
 - Câu `SHOW TRANSACTION ISOLATION LEVEL` chạy 58.366 lần, mỗi giao dịch một lần. Câu này do code đặt mức cô lập cho từng giao dịch, dù PostgreSQL đã mặc định ở mức đó. Bỏ đi được nhưng nhóm chưa kịp đo (mục 9).
 
-Code của nhóm chiếm ít mẫu CPU, nhưng điều đó không có nghĩa là sửa ứng dụng thì ít tác dụng. Sửa ứng dụng có thể giảm số lần đi qua Spring, JDBC và PostgreSQL, như cache đã làm với request đọc. Ở 3.000 VU, p95 còn cao hơn ngưỡng 8–9%, nên tối ưu thêm có thể đủ. Ở 10.000 VU, p95 cao gấp hơn bốn lần ngưỡng, nên nhiều khả năng cần thêm CPU hoặc thêm backend.
+Code của nhóm chỉ chiếm 4,9%, nhưng sửa code vẫn có ích nếu bớt được số lần đi qua Spring, JDBC và PostgreSQL, như cache đã làm với request đọc. Ở 3.000 VU, p95 chỉ còn cao hơn ngưỡng 8–9%, nên tối ưu thêm có thể đạt. Ở 10.000 VU, p95 gấp hơn bốn lần ngưỡng, khó đạt nếu không thêm CPU hoặc thêm backend.
 
 ### 6.7. Đối chiếu với mục tiêu của pha 2
 
@@ -522,7 +527,7 @@ Các mục tiêu lấy từ [phase-2-scope.md](phase-2-scope.md) và quyết đ�
 
 | Mục tiêu | Kết quả | Đánh giá |
 | --- | --- | --- |
-| Thử tải tới 10.000 VU, trên 50.000 request | Mỗi lượt 10.000 VU của bản cuối có 105.314–130.869 request trong rush (session 2) | Đạt |
+| Thử tải tới 10.000 VU, trên 50.000 request | Mỗi lượt 10.000 VU của bản cuối có 105.314–132.001 request trong rush | Đạt |
 | Bảy bất biến PASS ở mọi mức tải | 356/356 lượt | Đạt |
 | TC01–TC14 vẫn chạy được | 14/14 | Đạt |
 | Giảm lỗi ở 10.000 VU | 2,9–3,6% xuống 0% theo số đo của k6 | Đạt |
@@ -530,7 +535,7 @@ Các mục tiêu lấy từ [phase-2-scope.md](phase-2-scope.md) và quyết đ�
 | Bản cuối có p95 hoặc thông lượng tốt hơn bản pha 1 vượt sai lệch | Ở 3.000 VU, cả sáu cặp đều tốt hơn, nhưng chưa đủ bằng chứng ở từng session | Chưa chứng minh được |
 | Đạt ngưỡng D6 ở 10.000 VU | Đạt tới 1.000 VU | Chưa đạt |
 
-Đề bài không bắt buộc mức 10.000 người dùng, đây là mục tiêu nhóm muốn hướng tới. Phần chắc chắn của pha 2 là ở 10.000 VU, k6 không còn ghi nhận lỗi hay request mất phản hồi, và bảy bất biến vẫn PASS. Điều đó cho thấy hệ thống không gãy ở mức tải này, không có nghĩa là nó phục vụ tốt 10.000 người cùng lúc. Mức cao nhất đạt D6 vẫn là 1.000 VU, và nhóm chưa chứng minh được bản cuối nhanh hơn trên cùng một máy.
+Mức 10.000 người dùng là mục tiêu nhóm tự đặt, đề bài không bắt buộc. Kết quả chắc nhất của pha 2 là ở mức này k6 không còn ghi nhận lỗi hay request mất phản hồi, và bảy bất biến vẫn PASS. Hệ thống không sập nhưng cũng chưa phục vụ tốt: p95 hơn 13 giây và khoảng một phần ba số VU không đăng ký được. Mức cao nhất đạt D6 vẫn là 1.000 VU, và nhóm chưa chứng minh được bản cuối nhanh hơn trên cùng một máy.
 
 ## 7. Tính đúng của dữ liệu
 
@@ -543,7 +548,7 @@ Các mục tiêu lấy từ [phase-2-scope.md](phase-2-scope.md) và quyết đ�
 
 ### 7.2. Cơ sở dữ liệu ghi nhận nhiều lượt 201 hơn k6
 
-Ở 10.000 VU, cơ sở dữ liệu ghi nhận nhiều lượt đăng ký thành công hơn k6. Bảng dưới lấy từ session 2, cộng ba lần chạy.
+Ở 10.000 VU, cơ sở dữ liệu ghi nhận nhiều lượt đăng ký thành công hơn k6. Bảng dưới lấy từ session 2, cộng ba lần chạy. Ở session 1, mức chênh là 7,4% với bản pha 1 và 5,0% với bản cuối.
 
 | VU | Bản | 201 trong cơ sở dữ liệu | 201 do k6 đếm | Chênh | Request chậm nhất (giây) |
 | ---: | --- | ---: | ---: | ---: | ---: |
@@ -556,11 +561,13 @@ Các mục tiêu lấy từ [phase-2-scope.md](phase-2-scope.md) và quyết đ�
 
 Lời giải thích phù hợp nhất là cách k6 kết thúc một lượt chạy. Khi giảm tải, mỗi VU chỉ có thêm 10 giây để làm xong việc đang dở (`gracefulRampDown`). Ở 10.000 VU có request mất hơn 16 giây, nên k6 dừng VU trước khi nhận được phản hồi và không đếm request đó, trong khi server vẫn xử lý xong. Số liệu khớp với cách hiểu này ở ba điểm:
 
-- Từ 3.000 VU trở xuống, không request nào quá 10 giây và hai con số bằng nhau ở cả 24 lượt.
-- Trong tất cả gói kết quả, 147 lượt có request chậm nhất dưới 10 giây chỉ chênh nhiều nhất 9 lượt đăng ký.
+- Từ 3.000 VU trở xuống, không request nào quá 10 giây và hai con số bằng nhau ở cả 48 lượt của hai session.
+- Trong các gói khác cũng vậy, nếu admission control tắt. Tính cả lượt đo cuối, có 191 lượt từ 3.000 VU trở xuống, chỉ 6 lượt bị chênh và cả 6 đều có request chậm hơn 10 giây.
 - Phần chênh có ở mọi loại request, không riêng đăng ký. Ở 10.000 VU, log của server nhiều hơn k6 khoảng 2.800–3.900 request mỗi lượt chạy.
 
-Như vậy enroll-201/s ở 10.000 VU thấp hơn thực tế khoảng 5–10% ở cả hai bản, và tỷ lệ VU có 201 cũng có thể thấp hơn thực tế. Tính theo cơ sở dữ liệu thì kết luận không đổi: trung vị là 11.214 lượt ở bản pha 1 và 10.563 lượt ở bản cuối, trong sai lệch.
+Khi admission control bật ở 10.000 VU, có lượt chênh tới 238 dù không request nào quá 10 giây. Có thể do VU bị từ chối phải chờ rồi gửi lại, nên cả vòng lặp vẫn dài hơn 10 giây. Nhóm chưa kiểm tra phần này.
+
+Vì vậy enroll-201/s ở 10.000 VU trong báo cáo thấp hơn thực tế khoảng 5–10% ở cả hai bản, tỷ lệ VU có 201 có lẽ cũng thế. Tính theo cơ sở dữ liệu thì kết luận không đổi: trung vị của bản pha 1 và bản cuối là 9.616 và 10.889 lượt ở session 1, 11.214 và 10.563 lượt ở session 2, đều trong sai lệch.
 
 ## 8. Giới hạn của kết quả
 
@@ -593,19 +600,21 @@ Cách chạy lại: mở [notebook](../load/notebooks/loadtest_kaggle_phase2.ipy
 | 26/11 | Admission control, nới nhóm ghi | 5.2.2 | `B-rush` | 30 | [2026-11-26-B-rush](../load/results/2026-11-26-B-rush/) |
 | 27/11 | Admission control, nhóm ghi 64 và 96 | 5.2.2 | `B-rush` | 18 | [2026-11-27-B-rush](../load/results/2026-11-27-B-rush/) |
 | 29/11 | Cache đọc | 5.3 | `C` | 12 | [2026-11-29-C](../load/results/2026-11-29-C/) |
-| 29/11 | Hai bản giống hệt nhau | 2.6 | `AA` | 12 | Chưa có trong repo |
-| 29/11 | Giới hạn kết nối cùng admission control | 5.1 | tự đặt | 18 | Chưa có trong repo |
-| 29/11 | Cỡ pool, số luồng, thời gian chờ | 5.6 | tự đặt | 36 | Chưa có trong repo |
+| 29/11 | Hai bản giống hệt nhau | 2.6 | `AA` | 12 | [2026-11-29-noise](../load/results/2026-11-29-noise/) |
+| 29/11 | Giới hạn kết nối cùng admission control | 5.1 | tự đặt | 18 | [2026-11-29-combo](../load/results/2026-11-29-combo/) |
+| 29/11 | Cỡ pool, số luồng, thời gian chờ | 5.6 | tự đặt | 36 | [2026-11-29-pool](../load/results/2026-11-29-pool/) |
 | 01/12 | Admission control, đăng nhập riêng | 5.2.3 | `B-login` | 6 | [2026-12-01-B-login](../load/results/2026-12-01-B-login/) |
 | 01/12 | Admission control, đăng nhập chồng lên đăng ký | 5.2.4 | `B-overlap` | 6 | [2026-12-01-B-overlap](../load/results/2026-12-01-B-overlap/) |
-| 02/12 | Đo lại nhóm ghi 64 và 96, đã nâng giới hạn kết nối | 5.2.2 | `B-rush` | 18 | Chưa có trong repo |
-| 03/12 | Lượt thử trước lượt đo cuối | 4.4, 6.1 | `final` | 45 | Chưa có trong repo |
+| 02/12 | Đo lại nhóm ghi 64 và 96, đã nâng giới hạn kết nối | 5.2.2 | `B-rush` | 18 | [2026-12-02-B-rush](../load/results/2026-12-02-B-rush/) |
+| 03/12 | Lượt thử trước lượt đo cuối | 4.4, 6.1 | `final` | 45 | [2026-12-03-final](../load/results/2026-12-03-final/) |
 | 07/12 | Rút ngắn giao dịch đăng ký | 5.5 | `code-ab` | 12 | [2026-12-07-E](../load/results/2026-12-07-E/) |
 | 08/12 | Chỉ giới hạn đăng nhập, tải đăng ký | 5.2.5 | `login-only-rush` | 18 | [2026-12-08-X1-rush](../load/results/2026-12-08-X1-rush/) |
 | 08/12 | Chỉ giới hạn đăng nhập, đăng nhập chồng lên đăng ký | 5.2.5 | `login-only-overlap` | 12 | [2026-12-08-X1-overlap](../load/results/2026-12-08-X1-overlap/) |
-| 08/12 | Hai lượt profile | 2.2, 6.6 | `profile` | 2 | Chưa có trong repo |
-| 10/12 | Lượt đo cuối, session 1 | 6 | `final` | 30 | Chưa có trong repo |
-| 10/12 | Lượt đo cuối, session 2 | 6 | `final` | 30 | Chưa có trong repo |
+| 08/12 | Hai lượt profile | 2.2, 6.6 | `profile` | 2 | [2026-12-08-profile](../load/results/2026-12-08-profile/) |
+| 10/12 | Lượt đo cuối, session 1 | 6 | `final` | 30 | [2026-12-10-final-s1](../load/results/2026-12-10-final-s1/) |
+| 10/12 | Lượt đo cuối, session 2 | 6 | `final` | 30 | [2026-12-10-final-s2](../load/results/2026-12-10-final-s2/) |
+
+Repo chỉ giữ bảng tóm tắt và số liệu từng lượt chạy (`runs.csv`) của mỗi gói. Dữ liệu thô của các gói đã từng đưa lên nằm trong [lịch sử Git tại commit d9c8006](https://github.com/baobot26/VNU-dangkyhocphan-premium/tree/d9c8006/load/results).
 
 ## Phụ lục B. Số liệu đầy đủ của lượt đo cuối
 
@@ -613,7 +622,7 @@ Session 1:
 
 | VU | Bản | req/s | Enroll-201/s | p95 (ms) | p99 (ms) | Tới 201 p95 (ms) | Tới token p95 (ms) | Tỷ lệ 201 (%) | Lỗi (%) |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 100 | `phase-1` | 166,8 (166,6–167,3) | 40,7 (40,7–40,8) | 22 (19–23) | 86 (85–98) | 46 (40–49) | 103 (96–120) | 100,0 (100,0–100,0) | 0,0 (0,0–0,0) |
+| 100 | `phase-1` | 166,8 (166,6–167,3) | 40,7 (40,7–40,8) | 22 (19–23) | 87 (85–97) | 46 (40–49) | 103 (96–120) | 100,0 (100,0–100,0) | 0,0 (0,0–0,0) |
 | 100 | `main` | 167,2 (167,2–167,6) | 40,8 (40,7–40,9) | 23 (20–23) | 97 (78–110) | 50 (49–69) | 102 (98–107) | 100,0 (100,0–100,0) | 0,0 (0,0–0,0) |
 | 300 | `phase-1` | 492,2 (491,8–497,2) | 120,1 (120,0–121,2) | 69 (47–70) | 260 (246–284) | 123 (92–132) | 103 (103–106) | 100,0 (100,0–100,0) | 0,0 (0,0–0,0) |
 | 300 | `main` | 495,5 (495,3–502,1) | 120,9 (120,8–122,4) | 52 (30–64) | 207 (191–266) | 124 (89–143) | 102 (102–103) | 100,0 (100,0–100,0) | 0,0 (0,0–0,0) |
@@ -653,3 +662,32 @@ Số request, tài nguyên và gửi lại ở session 2. Số request và số 
 | 3.000 | `main` | 312.565 | 1.532 | 92 | 167 | 126 | 646 | 100,0 (100,0–100,0) | 7.938 | 0 |
 | 10.000 | `phase-1` | 315.879 | 5.290 | 92 | 176 | 121 | 1.011 | 64,5 (58,6–66,3) | 8.419 | 0 |
 | 10.000 | `main` | 348.676 | 5.608 | 93 | 181 | 111 | 928 | 67,1 (54,9–71,9) | 9.479 | 0 |
+
+## Phụ lục C. Các cấu hình admission control đã thử
+
+Mỗi dòng so với mốc không giới hạn trong cùng session, ở tải đăng ký (mục 5.2.2). Tên cấu hình ghi theo thứ tự đăng nhập / ghi / đọc. Ngày 02/12 đo sau khi đã nâng giới hạn kết nối Tomcat, ba ngày còn lại đo trước đó.
+
+| Ngày | Cấu hình | VU | Enroll-201/s | Tới 201 p95 | p95 | Bị 429 (%) |
+| --- | --- | ---: | --- | --- | --- | ---: |
+| 25/11 | `2/16/32` | 3.000 | −57,4% (kém hơn) | +72,9% (kém hơn) | −82,6% (tốt hơn) | 56,3 |
+| 25/11 | `2/16/32` | 10.000 | −41,4% (kém hơn) | +1,9% (trong sai lệch) | −77,5% (tốt hơn) | 58,7 |
+| 25/11 | `3/24/32` | 3.000 | −42,0% (kém hơn) | +65,5% (kém hơn) | −80,7% (tốt hơn) | 55,6 |
+| 25/11 | `3/24/32` | 10.000 | −22,2% (trong sai lệch) | +2,9% (trong sai lệch) | −76,8% (tốt hơn) | 57,5 |
+| 25/11 | `4/32/64` | 3.000 | −44,9% (kém hơn) | +68,2% (kém hơn) | −81,8% (tốt hơn) | 55,8 |
+| 25/11 | `4/32/64` | 10.000 | −27,0% (trong sai lệch) | +9,7% (trong sai lệch) | −76,4% (tốt hơn) | 56,5 |
+| 26/11 | `3/32/32` | 3.000 | −29,5% (kém hơn) | +72,2% (kém hơn) | −85,0% (tốt hơn) | 56,9 |
+| 26/11 | `3/32/32` | 10.000 | −6,5% (trong sai lệch) | +12,5% (trong sai lệch) | −75,1% (tốt hơn) | 61,0 |
+| 26/11 | `3/40/32` | 3.000 | −23,6% (kém hơn) | +63,1% (kém hơn) | −85,3% (tốt hơn) | 60,3 |
+| 26/11 | `3/40/32` | 10.000 | +14,5% (trong sai lệch) | −0,8% (trong sai lệch) | −78,1% (tốt hơn) | 65,4 |
+| 26/11 | `3/48/32` | 3.000 | −17,2% (trong sai lệch) | +53,6% (kém hơn) | −82,8% (tốt hơn) | 62,3 |
+| 26/11 | `3/48/32` | 10.000 | +28,6% (tốt hơn) | −2,0% (trong sai lệch) | −79,9% (tốt hơn) | 68,5 |
+| 26/11 | `3/48/48` | 3.000 | −26,7% (kém hơn) | +73,0% (kém hơn) | −82,1% (tốt hơn) | 58,5 |
+| 26/11 | `3/48/48` | 10.000 | +4,9% (trong sai lệch) | +3,4% (trong sai lệch) | −77,3% (tốt hơn) | 63,4 |
+| 27/11 | `3/64/32` | 3.000 | −10,8% (kém hơn) | +30,7% (kém hơn) | −84,5% (tốt hơn) | 65,2 |
+| 27/11 | `3/64/32` | 10.000 | +27,2% (tốt hơn) | −12,1% (trong sai lệch) | −73,8% (tốt hơn) | 70,4 |
+| 27/11 | `3/96/32` | 3.000 | −7,8% (trong sai lệch) | +1,2% (trong sai lệch) | −80,5% (tốt hơn) | 65,7 |
+| 27/11 | `3/96/32` | 10.000 | +44,2% (tốt hơn) | −18,6% (trong sai lệch) | −78,5% (tốt hơn) | 74,3 |
+| 02/12 | `3/64/32` | 3.000 | −9,6% (kém hơn) | +18,1% (kém hơn) | −85,3% (tốt hơn) | 65,7 |
+| 02/12 | `3/64/32` | 10.000 | +45,1% (trong sai lệch) | +35,8% (trong sai lệch) | −69,9% (tốt hơn) | 68,7 |
+| 02/12 | `3/96/32` | 3.000 | −5,8% (kém hơn) | −6,3% (trong sai lệch) | −81,5% (tốt hơn) | 67,1 |
+| 02/12 | `3/96/32` | 10.000 | +66,4% (tốt hơn) | +26,1% (trong sai lệch) | −74,0% (tốt hơn) | 72,4 |
