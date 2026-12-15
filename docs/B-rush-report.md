@@ -10,7 +10,7 @@ Các cấu hình ba nhóm được ký hiệu theo bộ `đăng nhập / ghi / �
 
 Phiên đo so sánh cấu hình không giới hạn (`0/0/0`) với ba bộ giới hạn `2/16/32`, `3/24/32` và `4/32/64` trên cùng commit `749250759218d1800f7c1b84c5dd49a142c51a0b`. Kịch bản dùng `full_scenario.js` với dữ liệu mẫu 10.000 sinh viên, 36 lớp học phần và 2.332 chỗ; mỗi lượt có warm-up 50 VU trong 20 giây. Tốc độ đăng nhập đặt ở 12 lượt/giây, tương ứng cửa sổ đăng nhập 250 giây ở 3.000 VU và 834 giây ở 10.000 VU. Dữ liệu đầy đủ lưu tại [load/results/2026-11-25-B-rush/](../load/results/2026-11-25-B-rush/).
 
-Phiên đo này và phiên ngày 26/11 chạy trước khi nâng giới hạn kết nối của Tomcat (không cấu hình `SERVER_TOMCAT_*`, nên Tomcat giữ ngưỡng mặc định 8.192 kết nối và hàng đợi accept 100). Vì vậy, ở mức 10.000 VU số yêu cầu không nhận được phản hồi và tỷ lệ lỗi 1,3–3,2% phát sinh chủ yếu từ trần kết nối của Tomcat chứ không phải do ứng dụng sập.
+Phiên đo này và hai phiên ngày 26/11, 27/11 chạy trước khi nâng giới hạn kết nối của Tomcat (không cấu hình `SERVER_TOMCAT_*`, nên Tomcat giữ ngưỡng mặc định 8.192 kết nối và hàng đợi accept 100). Vì vậy, ở mức 10.000 VU số yêu cầu không nhận được phản hồi và tỷ lệ lỗi 1,2–3,2% phát sinh chủ yếu từ trần kết nối của Tomcat chứ không phải do ứng dụng sập.
 
 ### Kết quả ở 3.000 VU
 
@@ -60,13 +60,31 @@ Trong lượt chạy `run-B-4-32-64-10000-r1` có ghi nhận 1 trường hợp `
 | `3/48/32` | 2.424,0 (2.281,6–2.518,9) | 2.953 (2.946–3.508) | 3.721 (3.475–4.176) | 119,5 (112,7–119,7) | 18.463 (17.031–20.290) | 1,5 (1,2–1,6) | 68,5 (65,9–69,0) | 3.506 (2.922–3.619) | PASS |
 | `3/48/48` | 2.223,2 (2.129,1–2.290,1) | 3.340 (3.305–3.840) | 4.632 (4.609–5.032) | 97,5 (97,1–100,0) | 19.475 (19.218–20.186) | 1,5 (1,4–1,7) | 63,4 (61,0–64,5) | 3.322 (3.195–3.463) | PASS |
 
-Nới nhóm ghi giúp `3/48/32` trở thành cấu hình tốt nhất trong nhóm ba tham số. Tại 10.000 VU, `3/48/32` tăng `Enroll-201/s` thêm 28,6% (vượt sai lệch) và giảm rush p95 79,9% (vượt sai lệch). Tại 3.000 VU, `Enroll-201/s` giảm 17,2% (trong sai lệch) nhưng thời gian tới 201 p95 vẫn tăng 53,6% (từ 4.714 lên 7.239 ms, vượt sai lệch). Ở mốc không giới hạn tại 10.000 VU, log tiếp tục ghi nhận 1 lần `internalFailure=CannotCreateTransactionException` và 1 lần `databaseFailure=CannotGetJdbcConnectionException`. Toàn bộ lượt chạy có `replay_mismatch = 0` và bảy bất biến đều đạt.
+Nới nhóm ghi giúp `3/48/32` trở thành cấu hình tốt nhất trong phiên đo này. Tại 10.000 VU, `3/48/32` tăng `Enroll-201/s` thêm 28,6% (vượt sai lệch) và giảm rush p95 79,9% (vượt sai lệch). Tại 3.000 VU, `Enroll-201/s` giảm 17,2% (trong sai lệch) nhưng thời gian tới 201 p95 vẫn tăng 53,6% (từ 4.714 lên 7.239 ms, vượt sai lệch). Ở mốc không giới hạn tại 10.000 VU, log tiếp tục ghi nhận 1 lần `internalFailure=CannotCreateTransactionException` và 1 lần `databaseFailure=CannotGetJdbcConnectionException`. Toàn bộ lượt chạy có `replay_mismatch = 0` và bảy bất biến đều đạt.
 
-## 3. Nới nhóm ghi lên 64 và 96 suất ngày 02/12
+## 3. Nới nhóm ghi lên 64 và 96 suất ngày 27/11
 
-<!-- TODO: Bổ sung bảng số liệu và nhận xét cho lượt chạy 02/12 (ADMIT_WRITE=64 và 96) sau khi gói kết quả được đưa vào load/results/ -->
+### Thiết lập
 
-Gói kết quả lượt đo ngày 02/12 (thử nới nhóm ghi lên 64 và 96 suất sau khi đã bật giới hạn kết nối Tomcat) chưa được đưa vào `load/results/` trên nhánh `main`. Phần số liệu chi tiết của phiên đo này sẽ được bổ sung ngay khi gói kết quả hoàn tất kiểm tra hợp lệ.
+Do `3/48/32` ở phiên 26/11 vẫn còn làm tăng thời gian tới 201 p95 tại 3.000 VU, phiên đo ngày 27/11 tiếp tục nới nhóm ghi lên 64 và 96 suất (`3/64/32` và `3/96/32`) trên cùng commit `749250759218d1800f7c1b84c5dd49a142c51a0b`, giữ nguyên dữ liệu mẫu, kịch bản và chưa bật giới hạn kết nối Tomcat 20.000. Dữ liệu đầy đủ lưu tại [load/results/2026-11-27-B-rush/](../load/results/2026-11-27-B-rush/).
+
+### Kết quả ở 3.000 VU
+
+| Cấu hình | req/s | Rush p95 (ms) | Rush p99 (ms) | Enroll-201/s | Tới 201 p95 (ms) | Bị 429 (%) | 5xx | Bất biến |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Không giới hạn | 897,0 (838,7–902,9) | 4.803 (4.682–4.930) | 6.455 (5.686–6.529) | 191,2 (176,6–196,2) | 4.884 (4.844–4.950) | 0,0 | 0 | PASS |
+| `3/64/32` | 1.917,5 (1.896,8–1.952,5) | 745 (621–814) | 1.204 (958–1.316) | 170,5 (165,6–173,3) | 6.384 (6.200–6.612) | 65,2 (64,8–65,8) | 0 | PASS |
+| `3/96/32` | 1.884,1 (1.648,8–1.945,1) | 936 (743–1.446) | 1.581 (1.213–2.232) | 176,4 (144,2–188,3) | 4.942 (3.921–6.870) | 65,7 (64,9–68,6) | 0 | PASS |
+
+### Kết quả ở 10.000 VU
+
+| Cấu hình | req/s | Rush p95 (ms) | Rush p99 (ms) | Enroll-201/s | Tới 201 p95 (ms) | Lỗi (%) | Bị 429 (%) | Không phản hồi | Bất biến |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Không giới hạn | 1.128,8 (1.096,7–1.182,3) | 12.626 (11.509–14.419) | 15.183 (14.726–16.383) | 106,1 (104,9–109,1) | 20.074 (16.854–21.268) | 3,0 (3,0–3,2) | 0,0 | 3.272 (3.154–3.571) | PASS |
+| `3/64/32` | 2.380,1 (2.374,0–2.425,4) | 3.303 (3.059–3.570) | 4.299 (3.612–5.255) | 134,9 (129,5–138,0) | 17.635 (16.600–18.086) | 1,2 (1,2–1,5) | 70,4 (69,1–70,5) | 2.918 (2.837–3.538) | PASS |
+| `3/96/32` | 2.638,6 (2.452,3–2.684,2) | 2.710 (2.665–3.366) | 3.705 (3.660–5.221) | 152,9 (147,6–160,4) | 16.345 (14.683–16.783) | 1,2 (1,1–1,4) | 74,3 (73,1–74,3) | 2.891 (2.854–3.570) | PASS |
+
+Tiếp tục nới nhóm ghi giúp `3/96/32` đạt mức cao nhất trong nhóm thử nghiệm ba tham số: tại 10.000 VU, `Enroll-201/s` tăng từ 106,1 lên 152,9 (+44,2%, vượt sai lệch) và rush p95 giảm từ 12.626 xuống 2.710 ms (-78,5%, vượt sai lệch), còn ở `3/64/32` là +27,2% và -73,8%. Tuy vậy, thời gian tới 201 p95 ở 10.000 VU chỉ giảm trong sai lệch (-12,1% ở `3/64/32` và -18,6% ở `3/96/32`). Tại 3.000 VU, `3/64/32` vẫn kém hơn vượt sai lệch ở cả `Enroll-201/s` (-10,8%) lẫn thời gian tới 201 p95 (+30,7%); còn `3/96/32` đưa hai chỉ số này về trong sai lệch (-7,8% và +1,2%, dải tới 201 p95 trải rộng 3.921–6.870 ms) nên không cải thiện được thời gian tới 201 p95. Khi nới nhóm ghi lên 96 suất nhưng giữ nhóm đọc ở 32, phần lớn phản hồi 429 chuyển sang nhóm đọc (chiếm khoảng 72–90% tổng số lượt bị từ chối ở `3/96/32`), đẩy tỷ lệ 429 chung lên 65,7–74,3%. Toàn bộ 18 lượt chạy có 0 lỗi 5xx, `replay_mismatch = 0` và bảy bất biến dữ liệu đều đạt.
 
 ## 4. Thử nghiệm chỉ giới hạn nhóm đăng nhập ngày 08/12
 
@@ -111,7 +129,7 @@ Nhóm đánh giá kiểm soát tiếp nhận theo đủ hai nhóm tiêu chí:
 - Với cấu hình chỉ giới hạn đăng nhập: trên tải rush không làm xấu `Enroll-201/s` và thời gian tới 201 p95; trên tải chồng cải thiện `Enroll-201/s` và thời gian tới 201 p95 đồng thời thời điểm 95% VU có phản hồi 201 đầu tiên không chậm hơn mốc không giới hạn.
 
 Đối chiếu toàn bộ kết quả đo:
-- Không cấu hình ba nhóm nào đạt tiêu chí ở mức 3.000 VU vì tỷ lệ từ chối 55–62% kéo thời gian tới 201 p95 tăng 53,6–72,9% (vượt sai lệch).
+- Không cấu hình ba nhóm nào đạt đủ tiêu chí ở mức 3.000 VU: các cấu hình từ `2/16/32` tới `3/64/32` làm tăng thời gian tới 201 p95 thêm 30,7–72,9% (vượt sai lệch), còn `3/96/32` chỉ đưa chỉ số này về ngang mốc không giới hạn (+1,2%, trong sai lệch) và vẫn không cải thiện được thời gian tới 201 p95 vượt sai lệch ở cả 3.000 lẫn 10.000 VU trong khi từ chối tới 65,7–74,3% yêu cầu.
 - Cấu hình chỉ giới hạn 2 suất đăng nhập trượt ngay trên tải rush ở 10.000 VU (+12,0% thời gian tới 201 p95, vượt sai lệch).
 - Cấu hình chỉ giới hạn 3 suất đăng nhập an toàn trên tải rush nhưng trượt điều kiện độ phủ trên tải chồng: sau 516 giây vẫn còn khoảng 17% sinh viên chưa đăng nhập được, chậm hơn gấp hơn bốn lần mốc 127,3 giây của cấu hình không giới hạn.
 
