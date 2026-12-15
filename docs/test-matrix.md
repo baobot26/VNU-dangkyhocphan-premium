@@ -54,17 +54,32 @@ curl -s -X POST "$BASE_URL/auth/login" -H "Content-Type: application/json" \
   -d "{\"code\":\"SV00001\",\"password\":\"$DEV_PASSWORD\"}" | jq .
 ```
 
-TC02: dời giờ mở đăng nhập sang ngày hôm sau, chạy lại lệnh TC01, sau đó khôi phục giá trị cũ:
+TC02: mở một phiên psql và giữ phiên này cho đến khi khôi phục xong.
 
 ```bash
-docker compose exec postgres psql -U dkhp_app -d dkhp -c \
-  "UPDATE registration_period SET login_opens_at = now() + interval '1 day' WHERE term = '2026-1';"
+docker compose exec postgres psql -U dkhp_app -d dkhp
 ```
 
-Khôi phục sau khi chạy TC02:
+Lưu hai mốc ban đầu bằng `\gset`, rồi dời cả hai mốc để thỏa `login_opens_at <= opens_at < closes_at`. Chỉ tiếp tục nếu psql báo `UPDATE 1`.
 
-```bash
-docker compose exec postgres psql -U dkhp_app -d dkhp -c   "UPDATE registration_period SET login_opens_at = now() - interval '1 hour' WHERE term = '2026-1';"
+```sql
+SELECT login_opens_at, opens_at FROM registration_period
+WHERE term = '2026-1' \gset old_
+
+UPDATE registration_period
+SET login_opens_at = now() + interval '5 minutes',
+    opens_at = now() + interval '5 minutes'
+WHERE term = '2026-1' AND closes_at > now() + interval '5 minutes';
+```
+
+Chờ 1,2 giây để cache hết hạn rồi chạy lại TC01 ở terminal khác trong vòng 5 phút. Sau khi kiểm tra phản hồi 403 `LOGIN_NOT_OPEN`, khôi phục cả hai mốc trong cùng phiên psql và chờ 1,2 giây trước khi chạy ca tiếp theo.
+
+```sql
+UPDATE registration_period
+SET login_opens_at = :'old_login_opens_at',
+    opens_at = :'old_opens_at'
+WHERE term = '2026-1';
+\q
 ```
 
 TC03:
@@ -122,7 +137,7 @@ Chạy theo thứ tự TC01, TC03, TC04 đến TC12, TC14, TC02. TC06, TC07, TC0
 
 ## Kết quả
 
-W4 chạy trên commit `d7683e3` với dữ liệu mẫu mới, cache đọc TTL 1 giây và admission control tắt.
+Nhóm chạy các ca kiểm thử trên commit `d7683e3` với dữ liệu mẫu mới, cache đọc TTL 1 giây và admission control tắt.
 
 | Mã | Kết quả (Đạt / Không đạt / Bỏ qua) | Ngày chạy | Ghi chú |
 | --- | --- | --- | --- |

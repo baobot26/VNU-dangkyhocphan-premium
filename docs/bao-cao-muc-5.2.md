@@ -20,4 +20,4 @@ Nhóm so sánh cấu hình B-off với B-on, trong đó giới hạn số tác v
 
 B-on đạt cả ba điều kiện về đăng ký trong phép đo overlap. Thông lượng phản hồi 201 không giảm, p95 tới 201 giảm và rush p95 giảm. Bảy bất biến dữ liệu đều đạt ở cả hai cấu hình. Tuy nhiên, 52,4% VU ở B-on vẫn chưa lấy được token khi lượt đo kết thúc. Các VU đã đăng nhập có thể đăng ký và hủy nhiều lần, nên `Enroll-201/s` đo tốc độ phản hồi 201 trong nhóm này. [Tiêu chí đánh giá B](B-rush-report.md#nhận-xét-và-quyết-định)
 
-Hai phép đo chưa đủ cơ sở để chọn B-on cho cấu hình cuối. Đánh giá tiếp theo cần theo dõi thời gian để VU lấy token và hoàn thành đăng ký, cùng tỷ lệ VU hoàn thành cả hai bước trong thời gian đo.
+Trong [phép đo X1 ngày 08/12](../load/results/2026-12-08-X1-overlap/tables.md) với 3.000 VU và 30 giây chồng tải, tỷ lệ VU lấy được token sau 516 giây là 83,0% với `login-3`, 64,2% với `login-2` và 100% khi không giới hạn. Không mức giới hạn nào đạt yêu cầu cho toàn luồng, nên nhóm **tắt admission control mặc định**.

@@ -33,11 +33,11 @@ Sau khi có khóa, nghiệp vụ kiểm tra thời gian mở đợt, kỳ học,
 | Tactic | Hiện thực |
 | --- | --- |
 | Quản lý tải đồng thời | `AdmissionController` cấp hạn mức riêng cho LOGIN, WRITE và READ. Khi nhóm hết chỗ, API trả 429. Cấu hình hiện đặt các giá trị `ADMIT_*` mặc định ở 0. |
-| Giảm công việc trên đường xử lý | API dùng ETag/304 cho `GET /sections` và `GET /registration`. Tầng dữ liệu dùng Spring JDBC và phân trang theo cursor. PostgreSQL đặt `lock_timeout` 10 giây và `statement_timeout` 15 giây theo cấu hình mặc định. |
+| Giảm công việc trên đường xử lý | API hỗ trợ ETag/304 cho `GET /sections` và `GET /registration`. Trong các phép đo, k6 không gửi `If-None-Match` nên ETag không giúp giảm lượng dữ liệu trả về. Tầng dữ liệu dùng Spring JDBC và phân trang theo cursor. PostgreSQL đặt `lock_timeout` 10 giây và `statement_timeout` 15 giây theo cấu hình mặc định. |
 | Lưu bản sao dữ liệu đọc | `TtlCache` phục vụ hai endpoint GET kể trên với TTL mặc định 1 giây. Số chỗ trong cache phục vụ hiển thị. Giao dịch đăng ký kiểm tra và cấp chỗ trong PostgreSQL. |
 | Điều chỉnh tài nguyên | Tomcat cho tối đa 20.000 kết nối và pool PostgreSQL có tối đa 20 kết nối theo mặc định. Triển khai hiện tại dùng một backend và một PostgreSQL. |
 
-Ở tải đăng nhập riêng với B-off, CPU Java đạt khoảng 385% trên máy 4 vCPU, với thông lượng khoảng 26 lượt đăng nhập thành công mỗi giây. Chi phí bcrypt là nút thắt chính được ghi nhận ở tải này. [Cấu hình ứng dụng](../src/main/resources/application.yml) · [Kết quả B-login](B-login-overlap-report.md)
+Trong giai đoạn rush, Java sử dụng khoảng 170% CPU và PostgreSQL khoảng 129%. Mức 350–385% CPU của Java thuộc các lượt chỉ đo đăng nhập trên máy 4 vCPU. Với B-off, Java sử dụng khoảng 385% CPU và hệ thống xử lý khoảng 26 lượt đăng nhập thành công mỗi giây. Chi phí bcrypt là nút thắt chính được ghi nhận ở tải này. [Cấu hình ứng dụng](../src/main/resources/application.yml) · [Kết quả B-login](B-login-overlap-report.md)
 
 ### Bảo mật
 
@@ -75,10 +75,10 @@ Chi tiết về cấu hình và phạm vi bảo mật nằm trong [tài liệu b
 
 ## 4. Quy trình thiết kế
 
-Pha 2 áp dụng vòng lặp ADD. Nhóm dùng yêu cầu của đề bài và mục tiêu 10.000 VU theo D6 để đề xuất các hướng như tăng giới hạn kết nối Tomcat (A), cache đọc và admission control (B). Các biến môi trường cho phép đổi cấu hình giữa những lần đo Kaggle. Nhóm đối chiếu thông lượng, độ trễ, tỷ lệ lỗi và kết quả kiểm bất biến sau mỗi lần chạy. [Phạm vi pha 2](phase-2-scope.md)
+Pha 2 áp dụng vòng lặp ADD. Nhóm dùng yêu cầu của đề bài và mục tiêu 10.000 VU theo D6 để đề xuất các hướng như tăng giới hạn kết nối Tomcat (A), cache đọc và admission control (B). Toàn bộ số liệu pha 2 được thu trên một máy Kaggle chạy đồng thời backend, PostgreSQL và k6. Nhóm thay đổi cấu hình qua biến môi trường giữa các lần đo. Nhóm đối chiếu thông lượng, độ trễ, tỷ lệ lỗi và kết quả kiểm bất biến sau mỗi lần chạy. [Phạm vi pha 2](phase-2-scope.md)
 
 - **A.** Ở 10.000 VU, số request không phản hồi giảm từ 3.660 xuống 0 và `Enroll-201/s` giảm 15,5%. Giới hạn kết nối đã được đưa vào cấu hình mặc định. [Kết quả A](../load/results/2026-11-24-A/tables.md)
-- **B.** Trong phép đo overlap, rush p95 giảm từ 60,6 giây, ở vùng timeout 60 giây của k6, xuống 0,389 giây. Với B-on, 52,4% VU chưa có token khi kết thúc. Kết quả này chưa đủ để chọn cấu hình B cho toàn luồng. [Kết quả B-login và B-overlap](B-login-overlap-report.md)
+- **B.** Trong phép đo overlap, rush p95 giảm từ 60,6 giây, ở vùng timeout 60 giây của k6, xuống 0,389 giây. Với B-on, 52,4% VU chưa có token khi kết thúc. [Kết quả B-login và B-overlap](B-login-overlap-report.md) Trong [phép đo X1 ngày 08/12](../load/results/2026-12-08-X1-overlap/tables.md) với 3.000 VU và 30 giây chồng tải, tỷ lệ VU lấy được token sau 516 giây là 83,0% với `login-3`, 64,2% với `login-2` và 100% khi không giới hạn. Không mức giới hạn nào đạt yêu cầu cho toàn luồng, nên nhóm **tắt admission control mặc định**.
 
 ## 5. Rủi ro kiến trúc
 
