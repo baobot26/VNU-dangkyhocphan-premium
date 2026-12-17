@@ -17,7 +17,6 @@ import static vn.edu.vnu.registration.domain.exception.BusinessException.error;
 public class SectionService {
     private final SectionRepository sectionRepository;
     private final TransactionRunner transactionRunner;
-    // Only GET /sections reads this cache, writes go to the repository
     private final TtlCache<SectionQuery, List<Section>> sectionCache;
 
     public SectionService(SectionRepository sectionRepository, TransactionRunner transactionRunner, long cacheTtlMs) {
@@ -31,7 +30,6 @@ public class SectionService {
             throw error(400, "VALIDATION_ERROR", "limit phải từ 1 đến 100.");
         }
         var pageQuery = new SectionQuery(query.term(), query.courseCode(), query.q(), query.hasSeats(), query.cursor(), query.limit() + 1);
-        // Shared cached list, keep it read-only
         var rows = sectionCache.get(pageQuery, () -> List.copyOf(sectionRepository.sections(pageQuery)));
         var items = rows.stream().limit(query.limit()).map(EnrollmentService::sectionBody).toList();
         Map<String, Object> body = new LinkedHashMap<>();

@@ -18,7 +18,7 @@ Kết quả chính:
 | Cải tiến | Kết quả đo chính | Quyết định |
 | --- | --- | --- |
 | A. Nâng giới hạn kết nối Tomcat (5.1) | 10.000 VU: request không có phản hồi từ 3.660 xuống 0, enroll-201/s giảm 15,5% | Giữ |
-| B. Admission control (5.2) | 3.000 VU: giới hạn cả ba nhóm làm p95 giảm hơn 80% nhưng enroll-201/s không tăng (giảm vượt sai lệch ở hầu hết các cỡ, kể cả 64 và 96 suất), còn chỉ giới hạn đăng nhập ở mức 3 thì 17% VU không lấy được token. 10.000 VU: cỡ tốt nhất (`3/96/32`) tăng enroll-201/s 44% và 66% trong hai lần đo | Giữ code, tắt mặc định |
+| B. Admission control (5.2) | 3.000 VU: giới hạn cả ba nhóm làm p95 giảm hơn 80% nhưng enroll-201/s không tăng (giảm vượt sai lệch ở hầu hết các cỡ, kể cả 64 và 96 suất), còn chỉ giới hạn đăng nhập ở mức 3 thì 17% VU không lấy được token khi đăng nhập dồn trong 30 giây. 10.000 VU: cỡ tốt nhất (`3/96/32`) tăng enroll-201/s 44% và 66% trong hai lần đo | Giữ code, tắt mặc định |
 | C. Cache đọc 1 giây (5.3) | 3.000 VU: req/s tăng 15,1% | Giữ |
 | D. Trả 503 khi hết kết nối pool (5.4) | Lỗi hiếm gặp, nay luôn trả 503 nên client biết là có thể gửi lại | Giữ |
 | E. Rút ngắn giao dịch đăng ký (5.5) | 3.000 VU: enroll-201/s tăng 16,0% | Giữ |
@@ -471,7 +471,7 @@ Hai thành viên chạy cùng một notebook trên hai tài khoản Kaggle vào 
 | 10.000 | Lỗi (%) | 3,6 | 0,0 | −100,0% | 3,2 | 0,0 | −100,0% | tốt hơn ở cả hai |
 | 10.000 | Không có phản hồi | 3.515 | 0 | −100,0% | 3.573 | 0 | −100,0% | tốt hơn ở cả hai |
 
-Có ba kết quả vượt sai lệch ở cả hai session:
+Trong bảng trên, có ba kết quả vượt sai lệch ở cả hai session:
 
 - Ở 10.000 VU, lỗi về 0. Số request không có phản hồi trong mỗi lượt giảm từ khoảng 3.500 xuống 0.
 - Ở 3.000 VU, tỷ lệ 201 giảm 3,3 và 4,2 điểm phần trăm. Đây là điểm kém đi, lý do nằm ở mục 6.4.
@@ -567,7 +567,7 @@ Lời giải thích phù hợp nhất là cách k6 kết thúc một lượt ch�
 
 Khi admission control bật ở 10.000 VU, có lượt chênh tới 238 dù không request nào quá 10 giây. Có thể do VU bị từ chối phải chờ rồi gửi lại, nên cả vòng lặp vẫn dài hơn 10 giây. Nhóm chưa kiểm tra phần này.
 
-Vì vậy enroll-201/s ở 10.000 VU trong báo cáo thấp hơn thực tế khoảng 5–10% ở cả hai bản, tỷ lệ VU có 201 có lẽ cũng thế. Tính theo cơ sở dữ liệu thì kết luận không đổi: trung vị của bản pha 1 và bản cuối là 9.616 và 10.889 lượt ở session 1, 11.214 và 10.563 lượt ở session 2, đều trong sai lệch.
+Vì vậy enroll-201/s ở 10.000 VU trong báo cáo thấp hơn thực tế khoảng 5–10% ở cả hai bản. Tỷ lệ VU có 201, p95, p99 và thời gian tới 201 có lẽ cũng thấp hơn thực tế. Tính theo cơ sở dữ liệu thì kết luận không đổi: trung vị của bản pha 1 và bản cuối là 9.616 và 10.889 lượt ở session 1, 11.214 và 10.563 lượt ở session 2, đều trong sai lệch.
 
 ## 8. Giới hạn của kết quả
 
@@ -584,7 +584,7 @@ Vì vậy enroll-201/s ở 10.000 VU trong báo cáo thấp hơn thực tế kho
 ## 9. Hướng tiếp theo
 
 - Bỏ hai câu lệnh thừa trong mỗi giao dịch: đọc mức cô lập và đặt `lock_timeout`. Cả hai đã có sẵn trong cấu hình kết nối. Thay đổi nhỏ, nhưng cần đo riêng trước khi đưa vào.
-- Chạy nhiều backend sau một load balancer. Đây là cách trực tiếp nhất để có thêm CPU. Khi đó bộ giới hạn tần suất, cache và admission control đang nằm trong bộ nhớ từng tiến trình sẽ phải dùng chung trạng thái.
+- Chạy nhiều backend sau một load balancer. Đây là cách trực tiếp nhất để có thêm CPU. Khi đó bộ giới hạn tần suất đang nằm trong bộ nhớ từng tiến trình sẽ phải dùng chung trạng thái.
 - Điều tiết đăng nhập từ phía client, ví dụ bằng phòng chờ. Ở mục 5.2.5, rải đăng nhập trong 250 giây thay vì dồn trong 30 giây làm enroll-201/s tăng 18,1%, đổi lại sinh viên cuối phải chờ lâu hơn để vào.
 - Đưa đăng ký vào hàng đợi và trả 202. Cách này đổi API của pha 1, và hàng đợi chỉ giúp khi tải cao trong thời gian ngắn. Ở đây CPU bận suốt rush nên hàng đợi sẽ dài dần.
 

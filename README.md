@@ -55,6 +55,7 @@ Phân tầng: API, nghiệp vụ, truy cập dữ liệu. Tầng nghiệp vụ (
 - `domain/`: nghiệp vụ chia theo nhóm chức năng `auth/`, `enrollment/`, `idempotency/`, `exception/`; cổng tích hợp ở `port/`. `RegistrationService` điều phối các service con. `TtlCache` giữ cache đọc cho danh sách lớp và đợt đăng ký.
 - `data/`: cài đặt cổng bằng Spring JDBC (`AccountRepositoryImpl`, `SectionRepositoryImpl`, `EnrollmentRepositoryImpl`, `IdempotencyRepositoryImpl`, `RegistrationPeriodRepositoryImpl`, `TransactionRunnerImpl`).
 - `config/`: bean Spring, SecurityFilterChain, OpenAPI.
+
 PostgreSQL là nguồn dữ liệu có thẩm quyền; hệ thống xử lý đồng bộ, không dùng Redis, hàng đợi hay worker. Cache đọc nằm trong bộ nhớ backend và chỉ dùng cho `GET /sections`, `GET /registration`; đăng ký và hủy luôn đọc thẳng PostgreSQL.
 
 Mã nguồn sơ đồ (Mermaid): [kiến trúc](docs/diagrams/kien-truc.mmd), [luồng đăng ký](docs/diagrams/luong-dang-ky.mmd), [luồng hủy](docs/diagrams/luong-huy.mmd). Các GIF bên dưới là bản tóm tắt trực quan.

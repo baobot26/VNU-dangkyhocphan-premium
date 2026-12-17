@@ -23,12 +23,10 @@ import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.*;
 
-// Admin saves clear the read cache, a failed save keeps it
 class CacheInvalidationTest {
     private static final long LONG_TTL_MS = 60_000;
     private static final Instant NOW = Instant.parse("2026-10-25T03:00:00Z");
 
-    // Runs the action at once, no real transaction
     private static final TransactionRunner TX = new TransactionRunner() {
         @Override
         public <T> T runInTransaction(Function<TransactionContext, T> action) {
@@ -36,7 +34,6 @@ class CacheInvalidationTest {
         }
     };
 
-    // Counts list reads, every lock returns one section with the given enrolled count
     private static class FakeSections implements SectionRepository {
         final AtomicInteger reads = new AtomicInteger();
         final int enrolled;
@@ -54,7 +51,6 @@ class CacheInvalidationTest {
         @Override public void upsertSection(long id, SectionInput s) {}
     }
 
-    // Counts reads of the current period
     private static class FakePeriods implements RegistrationPeriodRepository {
         final AtomicInteger reads = new AtomicInteger();
 
@@ -83,7 +79,6 @@ class CacheInvalidationTest {
     }
 
     @Test void failedSaveSectionKeepsSectionCache() {
-        // 30 enrolled is above the new capacity 20, so the save fails with 422
         var repo = new FakeSections(30);
         var service = new SectionService(repo, TX, LONG_TTL_MS);
 

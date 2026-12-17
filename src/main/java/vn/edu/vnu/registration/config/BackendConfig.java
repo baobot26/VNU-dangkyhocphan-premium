@@ -102,7 +102,6 @@ public class BackendConfig {
         return new EnrollmentService(enrollmentRepo, sectionRepo, periodRepo, accountRepo, txRunner, idempotencyService, clock);
     }
 
-    // Read cache TTL in ms for GET /sections and GET /registration, 0 = off
     @Bean
     public SectionService sectionService(SectionRepository sectionRepo, TransactionRunner txRunner,
                                          @Value("${app.cache.ttl-ms:0}") long cacheTtlMs) {
